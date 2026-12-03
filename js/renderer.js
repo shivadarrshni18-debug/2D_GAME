@@ -23,6 +23,7 @@
       this.camY = 0;
       this.shakeTimer = 0;
       this.shakeIntensity = 0;
+      this._trackCache = { key: null, canvas: null };
 
       // Rain drops in screen space for wet circuits
       this.rainDrops = [];
@@ -392,7 +393,34 @@
       ctx.stroke();
     }
 
-    _drawTrack(ctx, track, theme, isReversePhase, nextCheckpointIdx, time) {
+    _ensureTrackCache(track, theme) {
+      const key = `${track.config.id}_${track.roadWidth}`;
+      if (this._trackCache.key === key && this._trackCache.canvas) {
+        return this._trackCache.canvas;
+      }
+
+      if (typeof document === 'undefined' || !document.createElement) {
+        return null;
+      }
+
+      const off = document.createElement('canvas');
+      if (!off || !off.getContext) return null;
+
+      off.width = Math.ceil(track.bounds.width);
+      off.height = Math.ceil(track.bounds.height);
+      const octx = off.getContext('2d');
+      if (!octx || !octx.save) return null;
+
+      octx.save();
+      octx.translate(-track.bounds.minX, -track.bounds.minY);
+      this._drawStaticTrackEnvironment(octx, track, theme);
+      octx.restore();
+
+      this._trackCache = { key, canvas: off };
+      return off;
+    }
+
+    _drawStaticTrackEnvironment(ctx, track, theme) {
       const samples = track.samples;
       const n = samples.length;
 
@@ -408,53 +436,262 @@
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
 
-      // Outer shadow halo
+      // 1. Outer Run-off Shoulder Apron
       traceCenterline();
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.72)';
+      ctx.strokeStyle = PALETTE.navy;
+      ctx.lineWidth = track.roadWidth + 68;
+      ctx.stroke();
+
+      traceCenterline();
+      ctx.strokeStyle = PALETTE.black;
+      ctx.lineWidth = track.roadWidth + 54;
+      ctx.stroke();
+
+      // 2. Armco Guardrail Boundary + Outer Posts
+      traceCenterline();
+      ctx.strokeStyle = PALETTE.deepBlue;
       ctx.lineWidth = track.roadWidth + 28;
       ctx.stroke();
 
-      // Outer curb base
+      for (let i = 0; i < n; i += 8) {
+        const s = samples[i];
+        const postDist = track.halfWidth + 13;
+        ctx.fillStyle = PALETTE.white;
+        ctx.fillRect(s.x + s.nx * postDist - 2, s.y + s.ny * postDist - 2, 4, 4);
+        ctx.fillRect(s.x - s.nx * postDist - 2, s.y - s.ny * postDist - 2, 4, 4);
+      }
+
+      // 3. FIA-Style Curb Base & Alternating Electric Blue / White Rumble Strips
       traceCenterline();
       ctx.strokeStyle = theme.curbB;
       ctx.lineWidth = track.roadWidth + 18;
       ctx.stroke();
 
-      // Dashed curbs (glows Electric Blue / White on Reverse Lap)
       traceCenterline();
       ctx.save();
-      ctx.strokeStyle = isReversePhase ? theme.curbReverseA : theme.curbA;
-      ctx.lineWidth = track.roadWidth + 13;
+      ctx.strokeStyle = theme.curbA;
+      ctx.lineWidth = track.roadWidth + 14;
       ctx.setLineDash([28, 28]);
       ctx.stroke();
       ctx.restore();
 
-      // Road edge trim
+      // 4. Crisp White Track Collision Boundary Lines
       traceCenterline();
-      ctx.strokeStyle = theme.asphaltEdge;
+      ctx.strokeStyle = PALETTE.white;
       ctx.lineWidth = track.roadWidth + 2;
       ctx.stroke();
 
-      // Main asphalt
+      // 5. Main Asphalt Surface
       traceCenterline();
       ctx.strokeStyle = theme.asphalt;
-      ctx.lineWidth = track.roadWidth - 6;
+      ctx.lineWidth = track.roadWidth - 5;
       ctx.stroke();
 
-      // Subtle center racing guideline
+      // 6. Subtle Darkened Racing Line Rubber Groove
+      traceCenterline();
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.24)';
+      ctx.lineWidth = track.roadWidth * 0.44;
+      ctx.stroke();
+
+      // 7. Crisp White Dashed Center Road Marking
       traceCenterline();
       ctx.save();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-      ctx.lineWidth = 2.5;
-      ctx.setLineDash([22, 28]);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([24, 28]);
       ctx.stroke();
       ctx.restore();
 
-      // Directional Chevrons (flip 180 deg & pulse Electric Blue/White during Reverse Lap)
+      // 8. Starting Grid Slots (staggered F1/GT grid boxes behind Start Line)
+      for (let slot = 0; slot < 6; slot++) {
+        const idx = (n - 14 - slot * 6) % n;
+        const gs = samples[idx];
+        const laneSide = slot % 2 === 0 ? -1 : 1;
+        const lat = laneSide * (track.halfWidth * 0.34);
+        ctx.save();
+        ctx.translate(gs.x + gs.nx * lat, gs.y + gs.ny * lat);
+        ctx.rotate(gs.angle);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(8, -14);
+        ctx.lineTo(22, -14);
+        ctx.lineTo(22, 14);
+        ctx.lineTo(8, 14);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // "START" stencil behind grid
+      const startLabelSample = samples[(n - 8) % n];
+      ctx.save();
+      ctx.translate(startLabelSample.x, startLabelSample.y);
+      ctx.rotate(startLabelSample.angle + Math.PI * 0.5);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+      ctx.font = '900 16px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('START', 0, 5);
+      ctx.restore();
+
+      // 9. Checkered Start / Finish Line at sample 0
+      const sf = samples[0];
+      ctx.save();
+      ctx.translate(sf.x, sf.y);
+      ctx.rotate(sf.angle);
+      const squares = 12;
+      const sqSize = (track.roadWidth - 8) / squares;
+      for (let row = 0; row < 2; row++) {
+        for (let col = 0; col < squares; col++) {
+          ctx.fillStyle = (row + col) % 2 === 0 ? PALETTE.white : PALETTE.navy;
+          ctx.fillRect(
+            -sqSize + row * sqSize,
+            -track.halfWidth + 4 + col * sqSize,
+            sqSize,
+            sqSize
+          );
+        }
+      }
+      ctx.restore();
+
+      // "FINISH" stencil just ahead of checkered line
+      const finLabelSample = samples[7];
+      ctx.save();
+      ctx.translate(finLabelSample.x, finLabelSample.y);
+      ctx.rotate(finLabelSample.angle + Math.PI * 0.5);
+      ctx.fillStyle = 'rgba(22, 119, 255, 0.8)';
+      ctx.font = '900 15px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('FINISH', 0, 5);
+      ctx.restore();
+
+      // 10. Roadside Decorations (Grandstands, Tire Stacks, Corner Chevron Boards, Floodlights)
+      const deco = track.decorations;
+      if (!deco) return;
+
+      // Grandstands
+      for (const st of deco.grandstands) {
+        ctx.save();
+        ctx.translate(st.x, st.y);
+        ctx.rotate(st.angle);
+        ctx.fillStyle = PALETTE.navy;
+        ctx.strokeStyle = PALETTE.electricBlue;
+        ctx.lineWidth = 2;
+        ctx.fillRect(-st.length * 0.5, -st.depth * 0.5, st.length, st.depth);
+        ctx.strokeRect(-st.length * 0.5, -st.depth * 0.5, st.length, st.depth);
+
+        // Tiered spectator bleachers
+        for (let r = -12; r <= 12; r += 8) {
+          ctx.fillStyle = r === -12 ? PALETTE.electricBlue : 'rgba(255, 255, 255, 0.22)';
+          ctx.fillRect(-st.length * 0.46, r - 2, st.length * 0.92, 3);
+        }
+        ctx.restore();
+      }
+
+      // Tire stacks at sharp corner exits
+      for (const ts of deco.tireStacks) {
+        ctx.save();
+        ctx.translate(ts.x, ts.y);
+        ctx.rotate(ts.angle);
+        for (let t = -12; t <= 12; t += 12) {
+          ctx.fillStyle = PALETTE.black;
+          ctx.strokeStyle = t === 0 ? PALETTE.electricBlue : PALETTE.white;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(t, 0, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Corner Chevron Turn Boards
+      for (const cb of deco.chevronBoards) {
+        ctx.save();
+        ctx.translate(cb.x, cb.y);
+        ctx.rotate(cb.angle);
+        ctx.fillStyle = PALETTE.deepBlue;
+        ctx.strokeStyle = PALETTE.white;
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(-16, -7, 32, 14);
+        ctx.strokeRect(-16, -7, 32, 14);
+
+        ctx.strokeStyle = PALETTE.electricBlue;
+        ctx.lineWidth = 2.2;
+        const dir = cb.turnDir >= 0 ? 1 : -1;
+        for (let x = -8; x <= 8; x += 8) {
+          ctx.beginPath();
+          ctx.moveTo(x - 3 * dir, -4);
+          ctx.lineTo(x + 3 * dir, 0);
+          ctx.lineTo(x - 3 * dir, 4);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Floodlight Towers + Soft Light Pools
+      for (const fl of deco.floodlights) {
+        const pool = ctx.createRadialGradient(fl.tx, fl.ty, 10, fl.tx, fl.ty, track.halfWidth * 1.15);
+        pool.addColorStop(0, 'rgba(22, 119, 255, 0.11)');
+        pool.addColorStop(1, 'rgba(22, 119, 255, 0)');
+        ctx.fillStyle = pool;
+        ctx.beginPath();
+        ctx.arc(fl.tx, fl.ty, track.halfWidth * 1.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(fl.x, fl.y);
+        ctx.fillStyle = PALETTE.deepBlue;
+        ctx.strokeStyle = PALETTE.electricBlue;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = PALETTE.white;
+        ctx.beginPath();
+        ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    _drawTrack(ctx, track, theme, isReversePhase, nextCheckpointIdx, time) {
+      const samples = track.samples;
+      const n = samples.length;
+
+      // Blit pre-rendered static track environment (or fallback in non-DOM tests)
+      const cached = this._ensureTrackCache(track, theme);
+      if (cached) {
+        ctx.drawImage(cached, track.bounds.minX, track.bounds.minY);
+      } else {
+        this._drawStaticTrackEnvironment(ctx, track, theme);
+      }
+
+      // Reverse Lap Pulsing Curb Highlight
+      if (isReversePhase) {
+        ctx.save();
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(samples[0].x, samples[0].y);
+        for (let i = 1; i < n; i++) {
+          ctx.lineTo(samples[i].x, samples[i].y);
+        }
+        ctx.closePath();
+        const revAlpha = 0.45 + 0.35 * Math.sin(time * 7);
+        ctx.strokeStyle = `rgba(22, 119, 255, ${revAlpha.toFixed(2)})`;
+        ctx.lineWidth = track.roadWidth + 14;
+        ctx.setLineDash([28, 28]);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Animated Directional Chevrons (flip 180 deg during Reverse Lap)
       const pulse = 0.45 + 0.4 * Math.sin(time * 6);
       const chevronColor = isReversePhase
         ? `rgba(255, 255, 255, ${pulse.toFixed(2)})`
-        : 'rgba(22, 119, 255, 0.38)';
+        : 'rgba(22, 119, 255, 0.45)';
 
       ctx.strokeStyle = chevronColor;
       ctx.lineWidth = 3;
@@ -472,23 +709,24 @@
         ctx.restore();
       }
 
-      // Start / Finish Line at sample 0
+      // Overhead Start/Finish Gantry Bridge with animated Electric Blue beacons
       const sf = samples[0];
       ctx.save();
       ctx.translate(sf.x, sf.y);
       ctx.rotate(sf.angle);
-      const squares = 10;
-      const sqSize = (track.roadWidth - 8) / squares;
-      for (let row = 0; row < 2; row++) {
-        for (let col = 0; col < squares; col++) {
-          ctx.fillStyle = (row + col) % 2 === 0 ? PALETTE.white : PALETTE.navy;
-          ctx.fillRect(
-            -sqSize + row * sqSize,
-            -track.halfWidth + 4 + col * sqSize,
-            sqSize,
-            sqSize
-          );
-        }
+
+      ctx.fillStyle = PALETTE.black;
+      ctx.strokeStyle = PALETTE.electricBlue;
+      ctx.lineWidth = 2;
+      ctx.fillRect(-7, -track.halfWidth - 10, 14, track.roadWidth + 20);
+      ctx.strokeRect(-7, -track.halfWidth - 10, 14, track.roadWidth + 20);
+
+      for (let y = -track.halfWidth + 14; y <= track.halfWidth - 14; y += 28) {
+        const lit = Math.sin(time * 6 + y * 0.1) > 0;
+        ctx.fillStyle = lit ? PALETTE.electricBlue : PALETTE.white;
+        ctx.beginPath();
+        ctx.arc(0, y, 3, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
 

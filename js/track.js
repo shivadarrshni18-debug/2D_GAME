@@ -17,10 +17,17 @@
       this.boostPads = [];
       this.oilSlicks = [];
       this.barriers = [];
+      this.decorations = {
+        grandstands: [],
+        floodlights: [],
+        chevronBoards: [],
+        tireStacks: [],
+      };
 
       this._buildSpline(levelConfig.controlPoints);
       this._buildCheckpoints(levelConfig.checkpointCount || 6);
       this._buildTrackFeatures(levelConfig);
+      this._buildDecorations();
     }
 
     _buildSpline(pts) {
@@ -87,7 +94,8 @@
 
         const prevAngle = Math.atan2(curr.y - prev.y, curr.x - prev.x);
         const nextAngle = Math.atan2(next.y - curr.y, next.x - curr.x);
-        const curvature = Math.abs(wrapAngle(nextAngle - prevAngle));
+        const signedCurvature = wrapAngle(nextAngle - prevAngle);
+        const curvature = Math.abs(signedCurvature);
 
         this.samples.push({
           index: i,
@@ -100,9 +108,10 @@
           ny: normal.y,
           angle,
           curvature,
+          signedCurvature,
         });
 
-        const pad = this.halfWidth + 140;
+        const pad = this.halfWidth + 220;
         if (curr.x - pad < minX) minX = curr.x - pad;
         if (curr.x + pad > maxX) maxX = curr.x + pad;
         if (curr.y - pad < minY) minY = curr.y - pad;
@@ -220,6 +229,69 @@
             radius: 22,
           };
         });
+      }
+    }
+
+    _buildDecorations() {
+      const n = this.sampleCount;
+      const wallEdge = this.halfWidth;
+
+      // Grandstands flanking the Start/Finish straight
+      const standOffsets = [
+        { idx: 462, side: -1, len: 170 },
+        { idx: 18, side: -1, len: 170 },
+        { idx: 462, side: 1, len: 150 },
+      ];
+      for (const st of standOffsets) {
+        const s = this.samples[st.idx % n];
+        const lat = st.side * (wallEdge + 54);
+        this.decorations.grandstands.push({
+          x: s.x + s.nx * lat,
+          y: s.y + s.ny * lat,
+          angle: s.angle + (st.side > 0 ? Math.PI : 0),
+          length: st.len,
+          depth: 42,
+        });
+      }
+
+      // Floodlight towers around the circuit
+      for (let i = 10; i < n; i += 32) {
+        const s = this.samples[i];
+        const side = (i / 32) % 2 === 0 ? 1 : -1;
+        const lat = side * (wallEdge + 36);
+        this.decorations.floodlights.push({
+          x: s.x + s.nx * lat,
+          y: s.y + s.ny * lat,
+          angle: s.angle,
+          side,
+          tx: s.x,
+          ty: s.y,
+        });
+      }
+
+      // Corner chevron turn boards & tire stacks on the outside of sharp bends
+      for (let i = 0; i < n; i += 8) {
+        const s = this.samples[i];
+        if (s.curvature > 0.042) {
+          // Outside of bend is opposite the curve normal turn direction
+          const outSide = s.signedCurvature > 0 ? -1 : 1;
+          const boardLat = outSide * (wallEdge + 30);
+          this.decorations.chevronBoards.push({
+            x: s.x + s.nx * boardLat,
+            y: s.y + s.ny * boardLat,
+            angle: s.angle + (outSide < 0 ? 0 : Math.PI),
+            turnDir: s.signedCurvature > 0 ? 1 : -1,
+          });
+
+          if (s.curvature > 0.068) {
+            const stackLat = outSide * (wallEdge + 18);
+            this.decorations.tireStacks.push({
+              x: s.x + s.nx * stackLat,
+              y: s.y + s.ny * stackLat,
+              angle: s.angle,
+            });
+          }
+        }
       }
     }
 
