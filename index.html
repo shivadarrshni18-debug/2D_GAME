@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REVERSE LAP — Racing G0568</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" aria-label="Reverse Lap Racing Canvas"></canvas>
+
+    <!-- In-Game Telemetry HUD -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-top">
+        <!-- Top-Left: Phase, Track, Checkpoints -->
+        <div class="hud-panel hud-left">
+          <div class="track-meta">
+            <span id="hudTrackCode" class="badge badge-code">G0568-A</span>
+            <span id="hudTrackName" class="track-title">NEON SWITCHBACK</span>
+          </div>
+          <div id="hudPhaseBadge" class="phase-badge phase-forward">
+            LAP 1/2 &bull; FORWARD ATTACK
+          </div>
+          <div class="checkpoint-row">
+            <span class="label">CHECKPOINTS</span>
+            <div id="hudCheckpoints" class="cp-pips"></div>
+            <span id="hudCpText" class="cp-count">0 / 6</span>
+          </div>
+        </div>
+
+        <!-- Top-Center: Countdown & Alert -->
+        <div class="hud-center">
+          <div class="timer-box">
+            <div class="timer-label">TIME REMAINING</div>
+            <div id="hudTimer" class="timer-value">01:15.00</div>
+            <div id="hudSplit" class="timer-split">LAP 1: --.--s</div>
+          </div>
+          <div id="hudAlert" class="hud-alert hidden">REVERSE LAP! FLIP 180&deg;!</div>
+        </div>
+
+        <!-- Top-Right: Score, Bars, Quick Controls -->
+        <div class="hud-panel hud-right">
+          <div class="score-row">
+            <div>
+              <div class="label">SCORE</div>
+              <div id="hudScore" class="score-value">000,000</div>
+            </div>
+            <div class="combo-box">
+              <div class="label">MULTIPLIER</div>
+              <div id="hudCombo" class="combo-value">x1.0</div>
+            </div>
+          </div>
+
+          <div class="bars-grid">
+            <div class="bar-item">
+              <div class="bar-header">
+                <span>HULL</span>
+                <span id="hudHullText">100%</span>
+              </div>
+              <div class="bar-track">
+                <div id="hudHullBar" class="bar-fill bar-hull" style="width: 100%"></div>
+              </div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-header">
+                <span>NITRO</span>
+                <span id="hudNitroText">100%</span>
+              </div>
+              <div class="bar-track">
+                <div id="hudNitroBar" class="bar-fill bar-nitro" style="width: 100%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hud-actions">
+            <button id="btnHudRestart" class="hud-btn" title="Restart Level (R)">&#8635; [R]</button>
+            <button id="btnHudPause" class="hud-btn" title="Pause (P / Esc)">&#10074;&#10074; [P]</button>
+            <button id="btnHudMute" class="hud-btn" title="Toggle Audio (M)">&#128266; [M]</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom-Left: Speedometer & Live Event Feed -->
+      <div class="hud-bottom-left">
+        <div class="speedo-card">
+          <div class="speedo-main">
+            <span id="hudSpeed" class="speed-num">0</span>
+            <span class="speed-unit">KM/H</span>
+          </div>
+          <div class="speedo-sub">
+            <span id="hudGear" class="gear-tag">N</span>
+            <span id="hudDriftTag" class="drift-tag hidden">DRIFTING</span>
+          </div>
+        </div>
+        <div id="hudFeed" class="event-feed"></div>
+      </div>
+    </div>
+
+    <!-- Countdown Overlay -->
+    <div id="countdownOverlay" class="overlay overlay-clear hidden">
+      <div id="countdownText" class="countdown-text">3</div>
+      <div id="countdownSub" class="countdown-sub">FORWARD LAP &mdash; STAY SHARP</div>
+    </div>
+
+    <!-- Main Menu / Level Select Overlay -->
+    <div id="menuOverlay" class="overlay">
+      <div class="menu-container">
+        <header class="menu-header">
+          <div class="spec-tag">RACING G0568 &bull; HARDCORE ARCADE CIRCUIT</div>
+          <h1 class="game-logo">REVERSE <span>LAP</span></h1>
+          <p class="tagline">
+            Blitz the circuit forward. Whip a 180&deg; at the line. Survive oncoming traffic on the Reverse Lap before time runs out.
+          </p>
+        </header>
+
+        <section class="rules-strip">
+          <div class="rule-card">
+            <div class="rule-step">01</div>
+            <div>
+              <h3>FORWARD ATTACK</h3>
+              <p>Clear every checkpoint in order at race pace and bank nitro &amp; drift combo.</p>
+            </div>
+          </div>
+          <div class="rule-card rule-highlight">
+            <div class="rule-step">02</div>
+            <div>
+              <h3>REVERSE LAP (G0568)</h3>
+              <p>Crossing Lap 1 flips the circuit! Execute a 180&deg; turn and race every sector backwards.</p>
+            </div>
+          </div>
+          <div class="rule-card">
+            <div class="rule-step">03</div>
+            <div>
+              <h3>ONCOMING GAUNTLET</h3>
+              <p>Rivals keep charging forward. Dodge head-on wrecks, score Near-Misses, and beat the clock.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="levels-section">
+          <div class="section-heading">
+            <h2>SELECT CIRCUIT</h2>
+            <span class="difficulty-pill">DIFFICULTY: HARD</span>
+          </div>
+          <div id="levelCards" class="level-grid"></div>
+        </section>
+
+        <footer class="controls-bar">
+          <div class="ctrl-item"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>ARROWS</kbd> Drive &amp; Steer</div>
+          <div class="ctrl-item"><kbd>SPACE</kbd> Handbrake / 180&deg; Drift</div>
+          <div class="ctrl-item"><kbd>SHIFT</kbd> Nitro Boost</div>
+          <div class="ctrl-item"><kbd>R</kbd> Instant Restart</div>
+          <div class="ctrl-item"><kbd>P</kbd> Pause</div>
+          <div class="ctrl-item"><kbd>M</kbd> Mute</div>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pauseOverlay" class="overlay hidden">
+      <div class="modal-card">
+        <div class="modal-kicker">RACE PAUSED</div>
+        <h2 id="pauseTrackTitle" class="modal-title">NEON SWITCHBACK</h2>
+        <p class="modal-sub">Catch your breath. The clock stops here—your momentum won't.</p>
+        <div class="modal-actions">
+          <button id="btnResume" class="btn btn-primary">RESUME RACE [P]</button>
+          <button id="btnPauseRestart" class="btn btn-secondary">RESTART LEVEL [R]</button>
+          <button id="btnPauseMenu" class="btn btn-ghost">CIRCUIT SELECT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Win / Lose Result Overlay -->
+    <div id="resultOverlay" class="overlay hidden">
+      <div class="modal-card result-card">
+        <div id="resultBadge" class="modal-kicker">RACE COMPLETE</div>
+        <h2 id="resultTitle" class="modal-title">REVERSE LAP CLEARED!</h2>
+        <p id="resultReason" class="modal-sub"></p>
+
+        <div id="resultStats" class="stats-grid"></div>
+
+        <div class="modal-actions">
+          <button id="btnNextLevel" class="btn btn-primary">NEXT CIRCUIT</button>
+          <button id="btnResultRestart" class="btn btn-secondary">PLAY AGAIN [R]</button>
+          <button id="btnResultMenu" class="btn btn-ghost">CIRCUIT SELECT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modular Vanilla JS (ordered for both file:// and http:// compatibility) -->
+  <script defer src="js/utils.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/track.js"></script>
+  <script defer src="js/levels.js"></script>
+  <script defer src="js/particles.js"></script>
+  <script defer src="js/car.js"></script>
+  <script defer src="js/renderer.js"></script>
+  <script defer src="js/game.js"></script>
+</body>
+</html>
