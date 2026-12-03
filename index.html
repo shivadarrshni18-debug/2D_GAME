@@ -33,7 +33,7 @@
         <div class="hud-center">
           <div class="timer-box">
             <div class="timer-label">TIME REMAINING</div>
-            <div id="hudTimer" class="timer-value">01:15.00</div>
+            <div id="hudTimer" class="timer-value">00:38.00</div>
             <div id="hudSplit" class="timer-split">LAP 1: --.--s</div>
           </div>
           <div id="hudAlert" class="hud-alert hidden">REVERSE LAP! FLIP 180&deg;!</div>
@@ -76,7 +76,7 @@
           <div class="hud-actions">
             <button id="btnHudRestart" class="hud-btn" title="Restart Level (R)">&#8635; [R]</button>
             <button id="btnHudPause" class="hud-btn" title="Pause (P / Esc)">&#10074;&#10074; [P]</button>
-            <button id="btnHudMute" class="hud-btn" title="Toggle Audio (M)">&#128266; [M]</button>
+            <button id="btnHudMute" class="hud-btn" title="Toggle Audio (M)">SND ON [M]</button>
           </div>
         </div>
       </div>
@@ -103,57 +103,189 @@
       <div id="countdownSub" class="countdown-sub">FORWARD LAP &mdash; STAY SHARP</div>
     </div>
 
-    <!-- Main Menu / Level Select Overlay -->
-    <div id="menuOverlay" class="overlay">
-      <div class="menu-container">
-        <header class="menu-header">
-          <div class="spec-tag">RACING G0568 &bull; HARDCORE ARCADE CIRCUIT</div>
-          <h1 class="game-logo">REVERSE <span>LAP</span></h1>
-          <p class="tagline">
-            Blitz the circuit forward. Whip a 180&deg; at the line. Survive oncoming traffic on the Reverse Lap before time runs out.
-          </p>
-        </header>
+    <!-- Main Menu Overlay (Premium PC Racing Hero Layout) -->
+    <div id="menuOverlay" class="menu-hero-overlay">
+      <div class="menu-backdrop-scrim"></div>
 
-        <section class="rules-strip">
+      <div class="menu-shell">
+        <div class="menu-dock">
+          <div class="menu-brand">
+            <div class="spec-tag">RACING G0568 // HARDCORE CIRCUIT</div>
+            <h1 class="game-logo">REVERSE <span>LAP</span></h1>
+            <p class="tagline">
+              Blitz the circuit forward. Whip a 180&deg; at the finish line. Survive the oncoming pack in reverse before time expires.
+            </p>
+          </div>
+
+          <!-- Best Score Telemetry Card -->
+          <div class="best-score-card">
+            <div class="best-score-item">
+              <span class="best-label">BEST SCORE</span>
+              <span id="menuBestScore" class="best-value">0</span>
+            </div>
+            <div class="best-divider"></div>
+            <div class="best-score-item">
+              <span class="best-label">ACTIVE CIRCUIT</span>
+              <span id="menuActiveCircuit" class="best-circuit">G0568-A &bull; NEON SWITCHBACK</span>
+            </div>
+          </div>
+
+          <!-- Primary Menu Navigation -->
+          <nav class="menu-nav" aria-label="Main Menu">
+            <button id="btnPlayGame" class="menu-btn menu-btn-primary">
+              <span class="btn-accent-bar"></span>
+              <span class="menu-btn-label">PLAY GAME</span>
+              <span class="menu-btn-meta">START RACE &rarr;</span>
+            </button>
+
+            <button id="btnSelectLevel" class="menu-btn">
+              <span class="btn-accent-bar"></span>
+              <span class="menu-btn-label">SELECT LEVEL</span>
+              <span class="menu-btn-meta">3 CIRCUITS</span>
+            </button>
+
+            <button id="btnHowToPlay" class="menu-btn">
+              <span class="btn-accent-bar"></span>
+              <span class="menu-btn-label">HOW TO PLAY</span>
+              <span class="menu-btn-meta">G0568 RULES</span>
+            </button>
+
+            <button id="btnSettings" class="menu-btn">
+              <span class="btn-accent-bar"></span>
+              <span class="menu-btn-label">SETTINGS</span>
+              <span class="menu-btn-meta">SYSTEM</span>
+            </button>
+          </nav>
+
+          <!-- Bottom Quick Sound & Status Row -->
+          <div class="menu-footer-bar">
+            <button id="btnMenuSound" class="sound-pill" type="button">
+              <span class="sound-dot"></span>
+              <span id="menuSoundText">SOUND: ON</span>
+            </button>
+            <div class="menu-hint">PRESS <kbd>M</kbd> FOR AUDIO &bull; <kbd>ENTER</kbd> TO RACE</div>
+          </div>
+        </div>
+
+        <!-- Right Side Telemetry Callout -->
+        <div class="hero-telemetry-tag">
+          <div class="telemetry-line"></div>
+          <div class="telemetry-text">
+            <span class="telemetry-kicker">CHASSIS G0568 // GT-PRO</span>
+            <span class="telemetry-sub">TWIN-PHASE REVERSE TELEMETRY ACTIVE</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Select Level Modal -->
+    <div id="levelSelectOverlay" class="overlay hidden">
+      <div class="submodal-card submodal-wide">
+        <div class="submodal-header">
+          <div>
+            <div class="modal-kicker">CIRCUIT SELECTION</div>
+            <h2 class="submodal-title">SELECT LEVEL</h2>
+          </div>
+          <button id="btnCloseLevels" class="btn-close" type="button">BACK [ESC]</button>
+        </div>
+
+        <div id="levelCards" class="level-grid"></div>
+      </div>
+    </div>
+
+    <!-- How To Play Modal -->
+    <div id="howToPlayOverlay" class="overlay hidden">
+      <div class="submodal-card submodal-wide">
+        <div class="submodal-header">
+          <div>
+            <div class="modal-kicker">DRIVER BRIEFING // RACING G0568</div>
+            <h2 class="submodal-title">HOW TO PLAY</h2>
+          </div>
+          <button id="btnCloseHowTo" class="btn-close" type="button">BACK [ESC]</button>
+        </div>
+
+        <div class="rules-strip">
           <div class="rule-card">
             <div class="rule-step">01</div>
             <div>
               <h3>FORWARD ATTACK</h3>
-              <p>Clear every checkpoint in order at race pace and bank nitro &amp; drift combo.</p>
+              <p>Clear every checkpoint in forward sequence at full race pace while banking drift combos and nitro.</p>
             </div>
           </div>
           <div class="rule-card rule-highlight">
             <div class="rule-step">02</div>
             <div>
               <h3>REVERSE LAP (G0568)</h3>
-              <p>Crossing Lap 1 flips the circuit! Execute a 180&deg; turn and race every sector backwards.</p>
+              <p>Crossing Lap 1 triggers the reversal! Hit Space for a 180&deg; handbrake turn and race every sector backwards.</p>
             </div>
           </div>
           <div class="rule-card">
             <div class="rule-step">03</div>
             <div>
-              <h3>ONCOMING GAUNTLET</h3>
-              <p>Rivals keep charging forward. Dodge head-on wrecks, score Near-Misses, and beat the clock.</p>
+              <h3>ONCOMING SURVIVAL</h3>
+              <p>Rivals keep charging forward. Dodge head-on wrecks, farm Near-Miss bonuses, and cross the line before 00.00.</p>
             </div>
           </div>
-        </section>
+        </div>
 
-        <section class="levels-section">
-          <div class="section-heading">
-            <h2>SELECT CIRCUIT</h2>
-            <span class="difficulty-pill">DIFFICULTY: HARD</span>
+        <div class="controls-panel">
+          <div class="controls-heading">CONTROLS &amp; TELEMETRY</div>
+          <div class="controls-grid">
+            <div class="ctrl-item"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>ARROWS</kbd> <span>Accelerate, Brake &amp; Steer</span></div>
+            <div class="ctrl-item"><kbd>SPACE</kbd> <span>Handbrake / 180&deg; Drift Turn</span></div>
+            <div class="ctrl-item"><kbd>SHIFT</kbd> <span>Nitro Boost</span></div>
+            <div class="ctrl-item"><kbd>R</kbd> <span>Instant Restart Level</span></div>
+            <div class="ctrl-item"><kbd>P</kbd> / <kbd>ESC</kbd> <span>Pause / Resume Race</span></div>
+            <div class="ctrl-item"><kbd>M</kbd> <span>Toggle Sound ON / OFF</span></div>
           </div>
-          <div id="levelCards" class="level-grid"></div>
-        </section>
+        </div>
+      </div>
+    </div>
 
-        <footer class="controls-bar">
-          <div class="ctrl-item"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>ARROWS</kbd> Drive &amp; Steer</div>
-          <div class="ctrl-item"><kbd>SPACE</kbd> Handbrake / 180&deg; Drift</div>
-          <div class="ctrl-item"><kbd>SHIFT</kbd> Nitro Boost</div>
-          <div class="ctrl-item"><kbd>R</kbd> Instant Restart</div>
-          <div class="ctrl-item"><kbd>P</kbd> Pause</div>
-          <div class="ctrl-item"><kbd>M</kbd> Mute</div>
-        </footer>
+    <!-- Settings Modal -->
+    <div id="settingsOverlay" class="overlay hidden">
+      <div class="submodal-card">
+        <div class="submodal-header">
+          <div>
+            <div class="modal-kicker">SYSTEM PREFERENCES</div>
+            <h2 class="submodal-title">SETTINGS</h2>
+          </div>
+          <button id="btnCloseSettings" class="btn-close" type="button">BACK [ESC]</button>
+        </div>
+
+        <div class="settings-list">
+          <div class="setting-row">
+            <div>
+              <div class="setting-name">AUDIO SYNTHESIS</div>
+              <div class="setting-desc">Engine RPM, drift screech, alarms &amp; race SFX</div>
+            </div>
+            <button id="btnSettingSound" class="toggle-btn active" type="button">ON</button>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-name">CAMERA IMPACT SHAKE</div>
+              <div class="setting-desc">Dynamic camera shake on collisions &amp; Reverse Lap trigger</div>
+            </div>
+            <button id="btnSettingShake" class="toggle-btn active" type="button">ON</button>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-name">CIRCUIT MINIMAP</div>
+              <div class="setting-desc">Live radar displaying rivals, checkpoints &amp; track layout</div>
+            </div>
+            <button id="btnSettingMinimap" class="toggle-btn active" type="button">ON</button>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-name">RESET BEST RECORDS</div>
+              <div class="setting-desc">Clear all saved best scores and lap times from this browser</div>
+            </div>
+            <button id="btnResetRecords" class="toggle-btn toggle-danger" type="button">CLEAR</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -162,11 +294,11 @@
       <div class="modal-card">
         <div class="modal-kicker">RACE PAUSED</div>
         <h2 id="pauseTrackTitle" class="modal-title">NEON SWITCHBACK</h2>
-        <p class="modal-sub">Catch your breath. The clock stops here—your momentum won't.</p>
+        <p class="modal-sub">Catch your breath. The clock stops here&mdash;your momentum won't.</p>
         <div class="modal-actions">
           <button id="btnResume" class="btn btn-primary">RESUME RACE [P]</button>
           <button id="btnPauseRestart" class="btn btn-secondary">RESTART LEVEL [R]</button>
-          <button id="btnPauseMenu" class="btn btn-ghost">CIRCUIT SELECT</button>
+          <button id="btnPauseMenu" class="btn btn-ghost">MAIN MENU</button>
         </div>
       </div>
     </div>
@@ -183,7 +315,7 @@
         <div class="modal-actions">
           <button id="btnNextLevel" class="btn btn-primary">NEXT CIRCUIT</button>
           <button id="btnResultRestart" class="btn btn-secondary">PLAY AGAIN [R]</button>
-          <button id="btnResultMenu" class="btn btn-ghost">CIRCUIT SELECT</button>
+          <button id="btnResultMenu" class="btn btn-ghost">MAIN MENU</button>
         </div>
       </div>
     </div>

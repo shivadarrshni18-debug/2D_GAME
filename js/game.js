@@ -58,9 +58,17 @@
         nitro: false,
       };
 
+      this.settings = {
+        screenShake: true,
+        showMinimap: true,
+      };
+      this.activeMenuModal = null; // 'LEVELS' | 'HOW_TO' | 'SETTINGS' | null
+
       this._bindDOM();
       this._bindInputs();
+      this._refreshMenuTelemetry();
       this._renderLevelCards();
+      this._syncSoundUI();
       this._initPreviewTrack();
 
       this.lastFrameTime = performance.now();
@@ -90,7 +98,29 @@
         hudFeed: document.getElementById('hudFeed'),
 
         menuOverlay: document.getElementById('menuOverlay'),
+        menuBestScore: document.getElementById('menuBestScore'),
+        menuActiveCircuit: document.getElementById('menuActiveCircuit'),
+        btnPlayGame: document.getElementById('btnPlayGame'),
+        btnSelectLevel: document.getElementById('btnSelectLevel'),
+        btnHowToPlay: document.getElementById('btnHowToPlay'),
+        btnSettings: document.getElementById('btnSettings'),
+        btnMenuSound: document.getElementById('btnMenuSound'),
+        menuSoundText: document.getElementById('menuSoundText'),
+
+        levelSelectOverlay: document.getElementById('levelSelectOverlay'),
+        btnCloseLevels: document.getElementById('btnCloseLevels'),
         levelCards: document.getElementById('levelCards'),
+
+        howToPlayOverlay: document.getElementById('howToPlayOverlay'),
+        btnCloseHowTo: document.getElementById('btnCloseHowTo'),
+
+        settingsOverlay: document.getElementById('settingsOverlay'),
+        btnCloseSettings: document.getElementById('btnCloseSettings'),
+        btnSettingSound: document.getElementById('btnSettingSound'),
+        btnSettingShake: document.getElementById('btnSettingShake'),
+        btnSettingMinimap: document.getElementById('btnSettingMinimap'),
+        btnResetRecords: document.getElementById('btnResetRecords'),
+
         countdownOverlay: document.getElementById('countdownOverlay'),
         countdownText: document.getElementById('countdownText'),
         countdownSub: document.getElementById('countdownSub'),
@@ -113,6 +143,45 @@
         btnResultMenu: document.getElementById('btnResultMenu'),
       };
 
+      // Main Menu Navigation
+      this.dom.btnPlayGame.addEventListener('click', () => {
+        this.sound.init();
+        this.startLevel(this.currentLevelIdx);
+      });
+      this.dom.btnSelectLevel.addEventListener('click', () => this._openMenuModal('LEVELS'));
+      this.dom.btnHowToPlay.addEventListener('click', () => this._openMenuModal('HOW_TO'));
+      this.dom.btnSettings.addEventListener('click', () => this._openMenuModal('SETTINGS'));
+      this.dom.btnMenuSound.addEventListener('click', () => this._toggleMute());
+
+      this.dom.btnCloseLevels.addEventListener('click', () => this._closeMenuModals());
+      this.dom.btnCloseHowTo.addEventListener('click', () => this._closeMenuModals());
+      this.dom.btnCloseSettings.addEventListener('click', () => this._closeMenuModals());
+
+      // Settings Toggles
+      this.dom.btnSettingSound.addEventListener('click', () => this._toggleMute());
+      this.dom.btnSettingShake.addEventListener('click', () => {
+        this.settings.screenShake = !this.settings.screenShake;
+        this._syncSettingsUI();
+      });
+      this.dom.btnSettingMinimap.addEventListener('click', () => {
+        this.settings.showMinimap = !this.settings.showMinimap;
+        this._syncSettingsUI();
+      });
+      this.dom.btnResetRecords.addEventListener('click', () => {
+        try {
+          localStorage.removeItem('reverse_lap_g0568_records_v1');
+        } catch (_) {
+          // Ignore storage restrictions
+        }
+        this._refreshMenuTelemetry();
+        this._renderLevelCards();
+        this.dom.btnResetRecords.textContent = 'CLEARED';
+        setTimeout(() => {
+          this.dom.btnResetRecords.textContent = 'CLEAR';
+        }, 1200);
+      });
+
+      // Race Controls
       this.dom.btnHudRestart.addEventListener('click', () => this.restartLevel());
       this.dom.btnHudPause.addEventListener('click', () => this.togglePause());
       this.dom.btnHudMute.addEventListener('click', () => this._toggleMute());
@@ -175,6 +244,11 @@
 
         if (e.code === 'KeyR' && this.state !== 'MENU') {
           this.restartLevel();
+        } else if (e.code === 'Escape' && this.state === 'MENU' && this.activeMenuModal) {
+          this._closeMenuModals();
+        } else if (e.code === 'Enter' && this.state === 'MENU' && !this.activeMenuModal) {
+          this.sound.init();
+          this.startLevel(this.currentLevelIdx);
         } else if (e.code === 'KeyP' || e.code === 'Escape') {
           if (this.state === 'RACING' || this.state === 'PAUSED') {
             this.togglePause();
@@ -187,9 +261,61 @@
       window.addEventListener('keyup', (e) => setKey(e.code, false, e));
     }
 
+    _openMenuModal(which) {
+      this._closeMenuModals();
+      this.activeMenuModal = which;
+      if (which === 'LEVELS') {
+        this._renderLevelCards();
+        this.dom.levelSelectOverlay.classList.remove('hidden');
+      } else if (which === 'HOW_TO') {
+        this.dom.howToPlayOverlay.classList.remove('hidden');
+      } else if (which === 'SETTINGS') {
+        this._syncSettingsUI();
+        this.dom.settingsOverlay.classList.remove('hidden');
+      }
+    }
+
+    _closeMenuModals() {
+      this.activeMenuModal = null;
+      this.dom.levelSelectOverlay.classList.add('hidden');
+      this.dom.howToPlayOverlay.classList.add('hidden');
+      this.dom.settingsOverlay.classList.add('hidden');
+    }
+
     _toggleMute() {
-      const muted = this.sound.toggleMute();
-      this.dom.btnHudMute.textContent = muted ? '🔇 [M]' : '🔊 [M]';
+      this.sound.toggleMute();
+      this._syncSoundUI();
+    }
+
+    _syncSoundUI() {
+      const muted = this.sound.muted;
+      this.dom.btnHudMute.textContent = muted ? 'SND OFF [M]' : 'SND ON [M]';
+      this.dom.menuSoundText.textContent = muted ? 'SOUND: OFF' : 'SOUND: ON';
+      this.dom.btnMenuSound.classList.toggle('muted', muted);
+      this.dom.btnSettingSound.textContent = muted ? 'OFF' : 'ON';
+      this.dom.btnSettingSound.classList.toggle('active', !muted);
+    }
+
+    _syncSettingsUI() {
+      this._syncSoundUI();
+      this.dom.btnSettingShake.textContent = this.settings.screenShake ? 'ON' : 'OFF';
+      this.dom.btnSettingShake.classList.toggle('active', this.settings.screenShake);
+      this.dom.btnSettingMinimap.textContent = this.settings.showMinimap ? 'ON' : 'OFF';
+      this.dom.btnSettingMinimap.classList.toggle('active', this.settings.showMinimap);
+    }
+
+    _refreshMenuTelemetry() {
+      const records = loadRecords();
+      let topScore = 0;
+      for (const lvl of LEVELS) {
+        const rec = records[lvl.id];
+        if (rec && rec.bestScore > topScore) {
+          topScore = rec.bestScore;
+        }
+      }
+      const activeLvl = LEVELS[this.currentLevelIdx];
+      this.dom.menuBestScore.textContent = formatScore(topScore);
+      this.dom.menuActiveCircuit.textContent = `${activeLvl.code} • ${activeLvl.name}`;
     }
 
     _renderLevelCards() {
@@ -198,8 +324,9 @@
 
       LEVELS.forEach((lvl, idx) => {
         const rec = records[lvl.id];
+        const isSelected = idx === this.currentLevelIdx;
         const card = document.createElement('div');
-        card.className = 'level-card';
+        card.className = `level-card ${isSelected ? 'selected-level' : ''}`;
         card.innerHTML = `
           <div>
             <div class="level-top">
@@ -220,6 +347,7 @@
 
         card.querySelector('button').addEventListener('click', () => {
           this.sound.init();
+          this._closeMenuModals();
           this.startLevel(idx);
         });
 
@@ -246,7 +374,10 @@
     showMenu() {
       this.state = 'MENU';
       this.sound.silenceContinuous();
+      this._closeMenuModals();
+      this._refreshMenuTelemetry();
       this._renderLevelCards();
+      this._syncSoundUI();
       this.dom.hud.classList.add('hidden');
       this.dom.countdownOverlay.classList.add('hidden');
       this.dom.pauseOverlay.classList.add('hidden');
@@ -261,6 +392,8 @@
       this.track = new Track(this.level);
       this.particles.clear();
       this.sound.init();
+      this._closeMenuModals();
+      this._refreshMenuTelemetry();
 
       // Spawn Player just behind Start/Finish line
       const playerStartIdx = this.track.sampleCount - 14;
@@ -412,26 +545,26 @@
       this.totalTime += dt;
 
       if (this.state === 'MENU') {
-        // Gentle scenic pan along preview track
-        const sampleIdx = Math.floor(this.totalTime * 16) % this.track.sampleCount;
-        const s = this.track.getSample(sampleIdx);
-        this.renderer.updateCamera(dt, { x: s.x, y: s.y, vx: s.tx * 220, vy: s.ty * 220 });
-      } else if (this.state === 'COUNTDOWN') {
-        this._updateCountdown(dt);
-      } else if (this.state === 'RACING') {
-        this._updateRace(dt);
-      }
+        this.renderer.renderMenuBackdrop(this.totalTime);
+      } else {
+        if (this.state === 'COUNTDOWN') {
+          this._updateCountdown(dt);
+        } else if (this.state === 'RACING') {
+          this._updateRace(dt);
+        }
 
-      this.renderer.render({
-        track: this.track,
-        level: this.level,
-        player: this.player,
-        rivals: this.rivals,
-        particles: this.particles,
-        isReversePhase: this.isReversePhase,
-        nextCheckpointIdx: this._getTargetCheckpointIndex(),
-        time: this.totalTime,
-      });
+        this.renderer.render({
+          track: this.track,
+          level: this.level,
+          player: this.player,
+          rivals: this.rivals,
+          particles: this.particles,
+          isReversePhase: this.isReversePhase,
+          nextCheckpointIdx: this._getTargetCheckpointIndex(),
+          time: this.totalTime,
+          showMinimap: this.settings.showMinimap,
+        });
+      }
 
       requestAnimationFrame((t) => this._loop(t));
     }
@@ -547,7 +680,9 @@
             if (impactSpeed > 130) {
               this.particles.emitSparks((p.x + r.x) * 0.5, (p.y + r.y) * 0.5, 14, '255, 255, 255');
               this.sound.playCollision(clamp(impactSpeed / 550, 0.25, 1));
-              this.renderer.triggerShake(clamp(impactSpeed / 45, 4, 15), 0.22);
+              if (this.settings.screenShake) {
+                this.renderer.triggerShake(clamp(impactSpeed / 45, 4, 15), 0.22);
+              }
 
               if (p.damageCooldown <= 0) {
                 const headOnBonus = this.isReversePhase ? 1.3 : 1.0;
@@ -667,7 +802,9 @@
       this.player.nitro = Math.min(100, this.player.nitro + 45);
 
       this.sound.playReverseAlarm();
-      this.renderer.triggerShake(12, 0.35);
+      if (this.settings.screenShake) {
+        this.renderer.triggerShake(12, 0.35);
+      }
       this.particles.addPopup(this.player.x, this.player.y - 38, 'REVERSE LAP! 180°!', '#FFFFFF');
 
       this.dom.hudPhaseBadge.textContent = 'LAP 2/2 • REVERSE LAP (G0568)';

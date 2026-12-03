@@ -73,8 +73,17 @@
 
     render(state) {
       const ctx = this.ctx;
-      const { track, level, player, rivals, particles, isReversePhase, nextCheckpointIdx, time } =
-        state;
+      const {
+        track,
+        level,
+        player,
+        rivals,
+        particles,
+        isReversePhase,
+        nextCheckpointIdx,
+        time,
+        showMinimap = true,
+      } = state;
 
       ctx.save();
       ctx.scale(this.dpr, this.dpr);
@@ -123,7 +132,235 @@
       }
 
       // Live Minimap (bottom-right)
-      this._drawMinimap(ctx, track, player, rivals, isReversePhase, nextCheckpointIdx);
+      if (showMinimap) {
+        this._drawMinimap(ctx, track, player, rivals, isReversePhase, nextCheckpointIdx);
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * Animated racing hero scene for the Main Menu: sweeping night circuit,
+     * animated curbs & speed slipstreams, and a detailed GT sports car.
+     */
+    renderMenuBackdrop(time) {
+      const ctx = this.ctx;
+      const w = this.width;
+      const h = this.height;
+
+      ctx.save();
+      ctx.scale(this.dpr, this.dpr);
+
+      // Pure Black base with subtle Deep Blue telemetry grid
+      ctx.fillStyle = PALETTE.black;
+      ctx.fillRect(0, 0, w, h);
+
+      const gridStep = 72;
+      const gridShift = (time * 36) % gridStep;
+      ctx.strokeStyle = 'rgba(22, 119, 255, 0.08)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = -gridShift; x < w + gridStep; x += gridStep) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+      }
+      for (let y = 0; y < h; y += gridStep) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+      }
+      ctx.stroke();
+
+      // Sweeping diagonal race track curve on the right side
+      const p0 = { x: w * 0.34, y: h * 1.12 };
+      const p1 = { x: w * 0.56, y: h * 0.58 };
+      const p2 = { x: w * 0.78, y: h * 0.28 };
+      const p3 = { x: w * 1.12, y: -h * 0.14 };
+
+      const traceMenuCurve = () => {
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
+      };
+
+      const roadW = Math.max(230, Math.min(340, w * 0.25));
+      ctx.lineCap = 'round';
+
+      // Outer Electric Blue aura
+      traceMenuCurve();
+      ctx.strokeStyle = 'rgba(22, 119, 255, 0.16)';
+      ctx.lineWidth = roadW + 46;
+      ctx.stroke();
+
+      // Dark Navy curb base
+      traceMenuCurve();
+      ctx.strokeStyle = PALETTE.navy;
+      ctx.lineWidth = roadW + 24;
+      ctx.stroke();
+
+      // Animated Electric Blue / White racing curbs
+      traceMenuCurve();
+      ctx.save();
+      ctx.strokeStyle = PALETTE.electricBlue;
+      ctx.lineWidth = roadW + 16;
+      ctx.setLineDash([40, 40]);
+      ctx.lineDashOffset = -time * 260;
+      ctx.stroke();
+      ctx.restore();
+
+      // Deep Blue shoulder trim
+      traceMenuCurve();
+      ctx.strokeStyle = PALETTE.deepBlue;
+      ctx.lineWidth = roadW + 2;
+      ctx.stroke();
+
+      // Main Dark Navy asphalt
+      traceMenuCurve();
+      ctx.strokeStyle = PALETTE.navy;
+      ctx.lineWidth = roadW - 10;
+      ctx.stroke();
+
+      // Animated dashed center lane
+      traceMenuCurve();
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.26)';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([34, 42]);
+      ctx.lineDashOffset = -time * 340;
+      ctx.stroke();
+      ctx.restore();
+
+      // Animated speed slipstream streaks along the track
+      ctx.save();
+      for (let i = 0; i < 14; i++) {
+        const phase = ((time * (0.55 + (i % 3) * 0.18) + i * 0.17) % 1);
+        const sx = lerp(w * 0.35, w * 1.08, phase) + (i % 5 - 2) * 32;
+        const sy = lerp(h * 1.05, -h * 0.08, phase) + (i % 4 - 1.5) * 26;
+        ctx.strokeStyle = i % 2 === 0 ? 'rgba(22, 119, 255, 0.45)' : 'rgba(255, 255, 255, 0.28)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx - 44, sy + 36);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Hero GT Sports Car on the curve
+      const carX = w * 0.72 + Math.sin(time * 1.7) * 8;
+      const carY = h * 0.51 + Math.cos(time * 2.1) * 6;
+      const carAngle = -0.66 + Math.sin(time * 1.4) * 0.025;
+      this._drawHeroSportsCar(ctx, carX, carY, carAngle, time);
+
+      ctx.restore();
+    }
+
+    _drawHeroSportsCar(ctx, x, y, angle, time) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.scale(3.1, 3.1);
+
+      // Headlight beams sweeping ahead
+      const beam = ctx.createLinearGradient(28, 0, 155, 0);
+      beam.addColorStop(0, 'rgba(255, 255, 255, 0.36)');
+      beam.addColorStop(0.45, 'rgba(22, 119, 255, 0.18)');
+      beam.addColorStop(1, 'rgba(22, 119, 255, 0)');
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(28, -11);
+      ctx.lineTo(155, -36);
+      ctx.lineTo(155, 36);
+      ctx.lineTo(28, 11);
+      ctx.closePath();
+      ctx.fill();
+
+      // Underglow aura
+      ctx.shadowColor = PALETTE.electricBlue;
+      ctx.shadowBlur = 24;
+      ctx.fillStyle = 'rgba(22, 119, 255, 0.22)';
+      ctx.beginPath();
+      ctx.roundRect(-34, -17, 68, 34, 8);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Twin exhaust nitro pulse
+      const flameLen = 14 + Math.sin(time * 28) * 5;
+      const flameGrad = ctx.createLinearGradient(-32, 0, -32 - flameLen, 0);
+      flameGrad.addColorStop(0, PALETTE.white);
+      flameGrad.addColorStop(0.45, PALETTE.electricBlue);
+      flameGrad.addColorStop(1, 'rgba(22, 119, 255, 0)');
+      ctx.fillStyle = flameGrad;
+      ctx.beginPath();
+      ctx.moveTo(-31, -8);
+      ctx.lineTo(-31 - flameLen, -6);
+      ctx.lineTo(-31, -4);
+      ctx.moveTo(-31, 4);
+      ctx.lineTo(-31 - flameLen, 6);
+      ctx.lineTo(-31, 8);
+      ctx.fill();
+
+      // Tires
+      ctx.fillStyle = PALETTE.black;
+      ctx.fillRect(12, -16.5, 13, 4);
+      ctx.fillRect(12, 12.5, 13, 4);
+      ctx.fillRect(-23, -16.5, 14, 4);
+      ctx.fillRect(-23, 12.5, 14, 4);
+
+      // Front splitter & rear diffuser
+      ctx.fillStyle = PALETTE.deepBlue;
+      ctx.beginPath();
+      ctx.roundRect(-32, -14.5, 65, 29, 7);
+      ctx.fill();
+
+      // Main sculpted White GT body
+      ctx.fillStyle = PALETTE.white;
+      ctx.beginPath();
+      ctx.roundRect(-30, -13, 60, 26, 6);
+      ctx.fill();
+
+      // Hood intake & side aero vents (Dark Navy)
+      ctx.fillStyle = PALETTE.navy;
+      ctx.fillRect(10, -8, 10, 16);
+      ctx.fillRect(-8, -12, 12, 2.5);
+      ctx.fillRect(-8, 9.5, 12, 2.5);
+
+      // Electric Blue twin racing stripes
+      ctx.fillStyle = PALETTE.electricBlue;
+      ctx.fillRect(-29, -3.5, 58, 2.6);
+      ctx.fillRect(-29, 0.9, 58, 2.6);
+
+      // Carbon canopy / cockpit
+      ctx.fillStyle = PALETTE.black;
+      ctx.beginPath();
+      ctx.roundRect(-13, -9.5, 22, 19, 4);
+      ctx.fill();
+
+      // Cockpit specular line
+      ctx.strokeStyle = 'rgba(22, 119, 255, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-9, -7);
+      ctx.lineTo(5, -7);
+      ctx.stroke();
+
+      // Rear GT Wing
+      ctx.fillStyle = PALETTE.black;
+      ctx.fillRect(-33, -14.5, 6, 29);
+      ctx.fillStyle = PALETTE.electricBlue;
+      ctx.fillRect(-33, -14.5, 2, 29);
+
+      // Headlights & glowing tail strip
+      ctx.fillStyle = PALETTE.white;
+      ctx.shadowColor = PALETTE.white;
+      ctx.shadowBlur = 8;
+      ctx.fillRect(27.5, -10.5, 2.5, 5);
+      ctx.fillRect(27.5, 5.5, 2.5, 5);
+
+      ctx.fillStyle = PALETTE.electricBlue;
+      ctx.shadowColor = PALETTE.electricBlue;
+      ctx.shadowBlur = 10;
+      ctx.fillRect(-30, -10, 2, 6);
+      ctx.fillRect(-30, 4, 2, 6);
+      ctx.shadowBlur = 0;
 
       ctx.restore();
     }
