@@ -113,6 +113,7 @@
 
         howToPlayOverlay: document.getElementById('howToPlayOverlay'),
         btnCloseHowTo: document.getElementById('btnCloseHowTo'),
+        btnHowToBackBottom: document.getElementById('btnHowToBackBottom'),
 
         settingsOverlay: document.getElementById('settingsOverlay'),
         btnCloseSettings: document.getElementById('btnCloseSettings'),
@@ -155,6 +156,7 @@
 
       this.dom.btnCloseLevels.addEventListener('click', () => this._closeMenuModals());
       this.dom.btnCloseHowTo.addEventListener('click', () => this._closeMenuModals());
+      this.dom.btnHowToBackBottom.addEventListener('click', () => this._closeMenuModals());
       this.dom.btnCloseSettings.addEventListener('click', () => this._closeMenuModals());
 
       // Settings Toggles

@@ -876,60 +876,26 @@ body {
   box-shadow: var(--glow-blue);
 }
 
-/* Rules Strip */
-.rules-strip {
+/* ==================== DEDICATED HOW TO PLAY SCREEN ==================== */
+.submodal-howto {
+  max-width: 1140px;
+}
+
+.howto-layout {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-  margin-bottom: 22px;
+  grid-template-columns: 420px 1fr;
+  gap: 20px;
+  align-items: start;
 }
 
-.rule-card {
-  display: flex;
-  gap: 14px;
-  align-items: flex-start;
+.howto-panel {
   background: var(--pure-black);
   border: 1px solid var(--border-hairline);
-  border-radius: 10px;
-  padding: 16px;
+  border-radius: 12px;
+  padding: 18px;
 }
 
-.rule-highlight {
-  border-color: var(--border-blue);
-  background: var(--deep-blue);
-  box-shadow: 0 0 22px rgba(22, 119, 255, 0.16);
-}
-
-.rule-step {
-  font-family: var(--font-mono);
-  font-size: 18px;
-  font-weight: 900;
-  color: var(--electric-blue);
-  line-height: 1;
-}
-
-.rule-card h3 {
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  color: var(--white);
-  margin-bottom: 6px;
-}
-
-.rule-card p {
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--text-muted);
-}
-
-.controls-panel {
-  background: var(--pure-black);
-  border: 1px solid var(--border-hairline);
-  border-radius: 10px;
-  padding: 18px 20px;
-}
-
-.controls-heading {
+.panel-heading {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 800;
@@ -938,22 +904,235 @@ body {
   margin-bottom: 14px;
 }
 
-.controls-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px 20px;
-}
-
-.ctrl-item {
+/* Tactile 3D Keyboard Keycap Illustrations */
+.keycap-stage {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 12px;
+  background: var(--dark-navy);
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+
+.key-cluster {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.cluster-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--text-subtle);
+}
+
+.cluster-or {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--electric-blue);
+  padding-top: 18px;
+}
+
+.key-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 48px);
   gap: 6px;
+}
+
+.key-spacer {
+  width: 48px;
+  height: 48px;
+}
+
+.keycap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  background: var(--deep-blue);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-bottom: 4px solid rgba(0, 0, 0, 0.85);
+  border-radius: 7px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 10px rgba(0, 0, 0, 0.55);
+  transition: transform 0.14s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.keycap:hover {
+  transform: translateY(1px);
+  border-color: var(--electric-blue);
+  box-shadow: var(--glow-blue);
+}
+
+.keycap-active {
+  background: var(--electric-blue);
+  border-color: var(--white);
+  border-bottom-color: var(--deep-blue);
+  box-shadow: var(--glow-blue);
+}
+
+.key-top {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--white);
+  line-height: 1.05;
+}
+
+.key-sub {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.82);
+  margin-top: 2px;
+}
+
+.action-key-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.keycap-space {
+  flex: 1.8;
+  height: 50px;
+}
+
+.keycap-action {
+  flex: 1;
+  height: 50px;
+}
+
+.control-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--dark-navy);
+  border: 1px solid var(--border-hairline);
+  border-radius: 7px;
   font-size: 12px;
+}
+
+.control-keys {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-subtle);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.mini-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--deep-blue);
+  border: 1px solid var(--border-blue);
+  border-bottom: 2px solid var(--pure-black);
+  color: var(--white);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.mini-key-wide {
+  min-width: 56px;
+}
+
+.control-desc {
+  color: var(--white);
+  font-weight: 600;
+  text-align: right;
+}
+
+/* 7-Card Race Manual Grid */
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.guide-card {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: var(--dark-navy);
+  border: 1px solid var(--border-hairline);
+  border-radius: 9px;
+  padding: 12px 14px;
+  transition: border-color 0.2s ease;
+}
+
+.guide-card:hover {
+  border-color: var(--border-blue);
+}
+
+.guide-highlight {
+  background: var(--deep-blue);
+  border-color: var(--electric-blue);
+  box-shadow: 0 0 18px rgba(22, 119, 255, 0.18);
+}
+
+.guide-winlose {
+  grid-column: 1 / -1;
+  border-color: var(--border-blue);
+}
+
+.guide-num {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--electric-blue);
+  line-height: 1;
+  padding-top: 2px;
+}
+
+.guide-card h3 {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--white);
+  margin-bottom: 4px;
+}
+
+.guide-card p {
+  font-size: 11.5px;
+  line-height: 1.48;
   color: var(--text-muted);
 }
 
-.ctrl-item span {
-  margin-left: 4px;
+.guide-card strong {
+  color: var(--white);
+}
+
+.howto-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.howto-back-btn {
+  max-width: 260px;
 }
 
 /* Settings List */
@@ -1276,9 +1455,9 @@ kbd {
     display: none;
   }
 
-  .rules-strip,
-  .level-grid,
-  .controls-grid {
+  .howto-layout,
+  .guide-grid,
+  .level-grid {
     grid-template-columns: 1fr;
   }
 

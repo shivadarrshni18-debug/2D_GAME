@@ -193,51 +193,166 @@
       </div>
     </div>
 
-    <!-- How To Play Modal -->
+    <!-- Dedicated How To Play Screen -->
     <div id="howToPlayOverlay" class="overlay hidden">
-      <div class="submodal-card submodal-wide">
+      <div class="submodal-card submodal-howto">
         <div class="submodal-header">
           <div>
             <div class="modal-kicker">DRIVER BRIEFING // RACING G0568</div>
             <h2 class="submodal-title">HOW TO PLAY</h2>
           </div>
-          <button id="btnCloseHowTo" class="btn-close" type="button">BACK [ESC]</button>
+          <button id="btnCloseHowTo" class="btn-close" type="button">&larr; BACK</button>
         </div>
 
-        <div class="rules-strip">
-          <div class="rule-card">
-            <div class="rule-step">01</div>
-            <div>
-              <h3>FORWARD ATTACK</h3>
-              <p>Clear every checkpoint in forward sequence at full race pace while banking drift combos and nitro.</p>
+        <div class="howto-layout">
+          <!-- Left Column: Visual Keyboard Controls -->
+          <section class="howto-panel">
+            <div class="panel-heading">KEYBOARD CONTROLS</div>
+
+            <!-- Tactile Keycap Clusters Illustration -->
+            <div class="keycap-stage">
+              <div class="key-cluster">
+                <div class="cluster-label">WASD DRIVE</div>
+                <div class="key-grid">
+                  <div class="key-spacer"></div>
+                  <div class="keycap keycap-active"><span class="key-top">W</span><span class="key-sub">ACCEL</span></div>
+                  <div class="key-spacer"></div>
+                  <div class="keycap"><span class="key-top">A</span><span class="key-sub">LEFT</span></div>
+                  <div class="keycap"><span class="key-top">S</span><span class="key-sub">BRAKE</span></div>
+                  <div class="keycap"><span class="key-top">D</span><span class="key-sub">RIGHT</span></div>
+                </div>
+              </div>
+
+              <div class="cluster-or">OR</div>
+
+              <div class="key-cluster">
+                <div class="cluster-label">ARROW KEYS</div>
+                <div class="key-grid">
+                  <div class="key-spacer"></div>
+                  <div class="keycap keycap-active"><span class="key-top">&uarr;</span><span class="key-sub">ACCEL</span></div>
+                  <div class="key-spacer"></div>
+                  <div class="keycap"><span class="key-top">&larr;</span><span class="key-sub">LEFT</span></div>
+                  <div class="keycap"><span class="key-top">&darr;</span><span class="key-sub">BRAKE</span></div>
+                  <div class="keycap"><span class="key-top">&rarr;</span><span class="key-sub">RIGHT</span></div>
+                </div>
+              </div>
             </div>
-          </div>
-          <div class="rule-card rule-highlight">
-            <div class="rule-step">02</div>
-            <div>
-              <h3>REVERSE LAP (G0568)</h3>
-              <p>Crossing Lap 1 triggers the reversal! Hit Space for a 180&deg; handbrake turn and race every sector backwards.</p>
+
+            <!-- Wide Spacebar + Action Keys Illustration -->
+            <div class="action-key-row">
+              <div class="keycap keycap-space keycap-active">
+                <span class="key-top">SPACE</span>
+                <span class="key-sub">HANDBRAKE / 180&deg; DRIFT</span>
+              </div>
+              <div class="keycap keycap-action">
+                <span class="key-top">R</span>
+                <span class="key-sub">RESTART</span>
+              </div>
+              <div class="keycap keycap-action">
+                <span class="key-top">SHIFT</span>
+                <span class="key-sub">NITRO</span>
+              </div>
             </div>
-          </div>
-          <div class="rule-card">
-            <div class="rule-step">03</div>
-            <div>
-              <h3>ONCOMING SURVIVAL</h3>
-              <p>Rivals keep charging forward. Dodge head-on wrecks, farm Near-Miss bonuses, and cross the line before 00.00.</p>
+
+            <!-- Explicit Key-by-Key Mapping List -->
+            <div class="control-list">
+              <div class="control-row">
+                <div class="control-keys"><span class="mini-key">W</span> / <span class="mini-key">&uarr;</span></div>
+                <div class="control-desc">Accelerate</div>
+              </div>
+              <div class="control-row">
+                <div class="control-keys"><span class="mini-key">S</span> / <span class="mini-key">&darr;</span></div>
+                <div class="control-desc">Brake / Reverse Gear</div>
+              </div>
+              <div class="control-row">
+                <div class="control-keys"><span class="mini-key">A</span> / <span class="mini-key">&larr;</span></div>
+                <div class="control-desc">Steer Left</div>
+              </div>
+              <div class="control-row">
+                <div class="control-keys"><span class="mini-key">D</span> / <span class="mini-key">&rarr;</span></div>
+                <div class="control-desc">Steer Right</div>
+              </div>
+              <div class="control-row">
+                <div class="control-keys"><span class="mini-key mini-key-wide">SPACE</span></div>
+                <div class="control-desc">Handbrake (Sharp Drift &amp; 180&deg; Turn)</div>
+              </div>
+              <div class="control-row">
+                <div class="control-keys"><span class="mini-key">R</span></div>
+                <div class="control-desc">Restart Level Instantly</div>
+              </div>
+              <div class="control-row">
+                <div class="control-keys"><span class="mini-key">SHIFT</span> / <span class="mini-key">P</span> / <span class="mini-key">M</span></div>
+                <div class="control-desc">Nitro Boost / Pause / Mute Sound</div>
+              </div>
             </div>
-          </div>
+          </section>
+
+          <!-- Right Column: 7 Gameplay Pillars -->
+          <section class="howto-panel">
+            <div class="panel-heading">RACE MANUAL &amp; RULES</div>
+
+            <div class="guide-grid">
+              <article class="guide-card">
+                <div class="guide-num">01</div>
+                <div>
+                  <h3>HOW TO CONTROL THE CAR</h3>
+                  <p>Build speed with <strong>W / &uarr;</strong>, brake into hairpins with <strong>S / &darr;</strong>, and steer smoothly. Tap <strong>Space</strong> to kick the tail out for tight drifts or whip a fast 180&deg; turnaround, and fire <strong>Shift</strong> on straights for Nitro velocity.</p>
+                </div>
+              </article>
+
+              <article class="guide-card">
+                <div class="guide-num">02</div>
+                <div>
+                  <h3>HOW TO AVOID OBSTACLES</h3>
+                  <p>Stay off guardrails and dodge circular chicane barriers—extra Electric Blue barriers deploy during Reverse Lap. Avoid dark oil slicks that cut tire grip, steer clear of Counter-Flow pads on Lap 2, and weave around oncoming rival cars.</p>
+                </div>
+              </article>
+
+              <article class="guide-card">
+                <div class="guide-num">03</div>
+                <div>
+                  <h3>HOW TO COLLECT TARGETS</h3>
+                  <p>Drive through the glowing Checkpoint Gates (<strong>CP1, CP2...</strong>) marked on the track and minimap in exact order. Each target awards bonus seconds, score, and Nitro recharge. Hit active Electric Blue boost pads for instant speed surges.</p>
+                </div>
+              </article>
+
+              <article class="guide-card">
+                <div class="guide-num">04</div>
+                <div>
+                  <h3>HOW TO COMPLETE A LAP</h3>
+                  <p>Pass through every numbered checkpoint gate around the circuit until the HUD counter is full, then cross the checkered Start/Finish Line to lock in the lap.</p>
+                </div>
+              </article>
+
+              <article class="guide-card guide-highlight">
+                <div class="guide-num">05</div>
+                <div>
+                  <h3>HOW REVERSE DRIVING WORKS</h3>
+                  <p>Crossing the Finish Line on Lap 1 initiates <strong>REVERSE LAP (G0568)</strong>! Immediately tap <strong>Space</strong> to spin 180&deg; and race the entire circuit <em>backwards</em> through every checkpoint while AI rivals continue charging forward at you.</p>
+                </div>
+              </article>
+
+              <article class="guide-card">
+                <div class="guide-num">06</div>
+                <div>
+                  <h3>HOW TO ACHIEVE A HIGH SCORE</h3>
+                  <p>Chain continuous drifts to climb your Score Multiplier up to <strong>x5.0</strong>, thread high-speed <strong>Oncoming Near-Misses</strong> during Reverse Lap (+250 &times; Multiplier), avoid crashes (impacts reset your multiplier), and finish with time &amp; hull to spare.</p>
+                </div>
+              </article>
+
+              <article class="guide-card guide-winlose">
+                <div class="guide-num">07</div>
+                <div>
+                  <h3>HOW TO WIN OR LOSE</h3>
+                  <p><strong>WIN:</strong> Clear both Lap 1 (Forward) and Lap 2 (Reverse Lap) across the Finish Line before the clock hits <strong>00:00.00</strong>.<br /><strong>LOSE:</strong> Countdown reaches <strong>00:00.00</strong>, or Hull Integrity drops to <strong>0%</strong> from collisions.</p>
+                </div>
+              </article>
+            </div>
+          </section>
         </div>
 
-        <div class="controls-panel">
-          <div class="controls-heading">CONTROLS &amp; TELEMETRY</div>
-          <div class="controls-grid">
-            <div class="ctrl-item"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>ARROWS</kbd> <span>Accelerate, Brake &amp; Steer</span></div>
-            <div class="ctrl-item"><kbd>SPACE</kbd> <span>Handbrake / 180&deg; Drift Turn</span></div>
-            <div class="ctrl-item"><kbd>SHIFT</kbd> <span>Nitro Boost</span></div>
-            <div class="ctrl-item"><kbd>R</kbd> <span>Instant Restart Level</span></div>
-            <div class="ctrl-item"><kbd>P</kbd> / <kbd>ESC</kbd> <span>Pause / Resume Race</span></div>
-            <div class="ctrl-item"><kbd>M</kbd> <span>Toggle Sound ON / OFF</span></div>
-          </div>
+        <div class="howto-footer">
+          <button id="btnHowToBackBottom" class="btn btn-secondary howto-back-btn" type="button">&larr; BACK TO MAIN MENU</button>
         </div>
       </div>
     </div>
