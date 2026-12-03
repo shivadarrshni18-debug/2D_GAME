@@ -3,6 +3,14 @@
 
   const { lerp } = ns.Utils;
 
+  const PALETTE = {
+    black: '#000000',
+    navy: '#071426',
+    deepBlue: '#0A1F3D',
+    electricBlue: '#1677FF',
+    white: '#FFFFFF',
+  };
+
   class Renderer {
     constructor(canvas) {
       this.canvas = canvas;
@@ -106,7 +114,7 @@
 
       ctx.restore();
 
-      // Screen-space weather & vignette
+      // Screen-space weather & Reverse Lap Electric Blue vignette
       if (level.theme.rain) {
         this._drawRain(ctx, time);
       }
@@ -115,7 +123,7 @@
       }
 
       // Live Minimap (bottom-right)
-      this._drawMinimap(ctx, track, player, rivals, isReversePhase, nextCheckpointIdx, level.theme);
+      this._drawMinimap(ctx, track, player, rivals, isReversePhase, nextCheckpointIdx);
 
       ctx.restore();
     }
@@ -154,9 +162,9 @@
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
 
-      // Outer guardrail halo
+      // Outer shadow halo
       traceCenterline();
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.72)';
       ctx.lineWidth = track.roadWidth + 28;
       ctx.stroke();
 
@@ -166,11 +174,11 @@
       ctx.lineWidth = track.roadWidth + 18;
       ctx.stroke();
 
-      // Dashed colored curbs
+      // Dashed curbs (glows Electric Blue / White on Reverse Lap)
       traceCenterline();
       ctx.save();
       ctx.strokeStyle = isReversePhase ? theme.curbReverseA : theme.curbA;
-      ctx.lineWidth = track.roadWidth + 14;
+      ctx.lineWidth = track.roadWidth + 13;
       ctx.setLineDash([28, 28]);
       ctx.stroke();
       ctx.restore();
@@ -187,20 +195,20 @@
       ctx.lineWidth = track.roadWidth - 6;
       ctx.stroke();
 
-      // Center dashed line
+      // Subtle center racing guideline
       traceCenterline();
       ctx.save();
-      ctx.strokeStyle = 'rgba(226, 232, 240, 0.18)';
-      ctx.lineWidth = 3;
-      ctx.setLineDash([22, 26]);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([22, 28]);
       ctx.stroke();
       ctx.restore();
 
-      // Directional Chevrons every 16 samples (flip 180 deg during Reverse Lap!)
-      const pulse = 0.45 + 0.35 * Math.sin(time * 6);
+      // Directional Chevrons (flip 180 deg & pulse Electric Blue/White during Reverse Lap)
+      const pulse = 0.45 + 0.4 * Math.sin(time * 6);
       const chevronColor = isReversePhase
-        ? `rgba(244, 63, 94, ${pulse.toFixed(2)})`
-        : `rgba(34, 211, 238, 0.25)`;
+        ? `rgba(255, 255, 255, ${pulse.toFixed(2)})`
+        : 'rgba(22, 119, 255, 0.38)';
 
       ctx.strokeStyle = chevronColor;
       ctx.lineWidth = 3;
@@ -227,7 +235,7 @@
       const sqSize = (track.roadWidth - 8) / squares;
       for (let row = 0; row < 2; row++) {
         for (let col = 0; col < squares; col++) {
-          ctx.fillStyle = (row + col) % 2 === 0 ? '#f8fafc' : '#0f172a';
+          ctx.fillStyle = (row + col) % 2 === 0 ? PALETTE.white : PALETTE.navy;
           ctx.fillRect(
             -sqSize + row * sqSize,
             -track.halfWidth + 4 + col * sqSize,
@@ -248,18 +256,23 @@
 
         ctx.strokeStyle = isNext
           ? isReversePhase
-            ? '#f43f5e'
-            : '#f59e0b'
-          : 'rgba(148, 163, 184, 0.22)';
+            ? PALETTE.white
+            : PALETTE.electricBlue
+          : 'rgba(255, 255, 255, 0.14)';
         ctx.lineWidth = isNext ? 5 : 2;
+        if (isNext) {
+          ctx.shadowColor = PALETTE.electricBlue;
+          ctx.shadowBlur = 14;
+        }
         ctx.setLineDash(isNext ? [] : [8, 8]);
         ctx.beginPath();
         ctx.moveTo(0, -track.halfWidth + 6);
         ctx.lineTo(0, track.halfWidth - 6);
         ctx.stroke();
+        ctx.shadowBlur = 0;
 
         if (isNext) {
-          ctx.fillStyle = isReversePhase ? '#f43f5e' : '#f59e0b';
+          ctx.fillStyle = PALETTE.white;
           ctx.font = '800 12px Consolas, monospace';
           ctx.textAlign = 'center';
           ctx.fillText(cp.label, 0, -track.halfWidth - 10);
@@ -267,30 +280,38 @@
         ctx.restore();
       }
 
-      // Highlight Finish Line as final target when all checkpoints cleared (nextCheckpointIdx === -1)
+      // Highlight Finish Line when all checkpoints are cleared
       if (nextCheckpointIdx === -1) {
         ctx.save();
         ctx.translate(sf.x, sf.y);
         ctx.rotate(sf.angle);
-        ctx.strokeStyle = isReversePhase ? '#10b981' : '#f43f5e';
-        ctx.lineWidth = 6;
+        ctx.strokeStyle = PALETTE.electricBlue;
+        ctx.shadowColor = PALETTE.electricBlue;
+        ctx.shadowBlur = 18;
+        ctx.lineWidth = 5;
         ctx.strokeRect(-14, -track.halfWidth + 4, 28, track.roadWidth - 8);
         ctx.restore();
       }
     }
 
     _drawFeatures(ctx, track, isReversePhase, time) {
-      // Oil slicks
+      // Oil slicks (deep obsidian sheen)
       for (let i = 0; i < track.oilSlicks.length; i++) {
         const oil = track.oilSlicks[i];
         const grad = ctx.createRadialGradient(oil.x, oil.y, 4, oil.x, oil.y, oil.radius);
-        grad.addColorStop(0, 'rgba(15, 23, 42, 0.95)');
-        grad.addColorStop(0.65, 'rgba(88, 28, 135, 0.65)');
-        grad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+        grad.addColorStop(0, 'rgba(0, 0, 0, 0.96)');
+        grad.addColorStop(0.7, 'rgba(10, 31, 61, 0.72)');
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.arc(oil.x, oil.y, oil.radius, 0, Math.PI * 2);
         ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(oil.x, oil.y, oil.radius * 0.65, 0, Math.PI * 2);
+        ctx.stroke();
       }
 
       // Boost Pads
@@ -307,19 +328,31 @@
         ctx.rotate(dirAngle);
 
         ctx.fillStyle = active
-          ? 'rgba(34, 211, 238, 0.25)'
+          ? 'rgba(22, 119, 255, 0.28)'
           : counterFlow
-          ? 'rgba(244, 63, 94, 0.24)'
-          : 'rgba(100, 116, 139, 0.16)';
-        ctx.strokeStyle = active ? '#22d3ee' : counterFlow ? '#f43f5e' : '#475569';
+          ? 'rgba(0, 0, 0, 0.65)'
+          : 'rgba(10, 31, 61, 0.35)';
+        ctx.strokeStyle = active
+          ? PALETTE.electricBlue
+          : counterFlow
+          ? 'rgba(255, 255, 255, 0.45)'
+          : 'rgba(255, 255, 255, 0.18)';
         ctx.lineWidth = 2;
+        if (active) {
+          ctx.shadowColor = PALETTE.electricBlue;
+          ctx.shadowBlur = 12;
+        }
         ctx.fillRect(-bp.length * 0.5, -bp.width * 0.5, bp.length, bp.width);
         ctx.strokeRect(-bp.length * 0.5, -bp.width * 0.5, bp.length, bp.width);
+        ctx.shadowBlur = 0;
 
-        // Animated chevrons inside pad
         const shift = ((time * 40) % 20) - 10;
-        ctx.strokeStyle = active ? '#67e8f9' : counterFlow ? '#fda4af' : '#64748b';
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = active
+          ? PALETTE.white
+          : counterFlow
+          ? 'rgba(255, 255, 255, 0.4)'
+          : 'rgba(255, 255, 255, 0.2)';
+        ctx.lineWidth = 2.5;
         for (let k = -18; k <= 18; k += 18) {
           ctx.beginPath();
           ctx.moveTo(k - 6 + shift * 0.4, -10);
@@ -337,17 +370,20 @@
 
         ctx.save();
         ctx.translate(bar.x, bar.y);
-        ctx.fillStyle = bar.reverseOnly ? '#f43f5e' : '#f59e0b';
+        ctx.fillStyle = bar.reverseOnly ? PALETTE.electricBlue : PALETTE.deepBlue;
+        ctx.shadowColor = PALETTE.electricBlue;
+        ctx.shadowBlur = bar.reverseOnly ? 14 : 6;
         ctx.beginPath();
         ctx.arc(0, 0, bar.radius, 0, Math.PI * 2);
         ctx.fill();
+        ctx.shadowBlur = 0;
 
-        ctx.fillStyle = '#0f172a';
+        ctx.fillStyle = PALETTE.black;
         ctx.beginPath();
-        ctx.arc(0, 0, bar.radius * 0.55, 0, Math.PI * 2);
+        ctx.arc(0, 0, bar.radius * 0.52, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.strokeStyle = '#ffffff';
+        ctx.strokeStyle = PALETTE.white;
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(0, 0, bar.radius - 2, 0, Math.PI * 2);
@@ -364,32 +400,32 @@
       const hl = car.length * 0.5;
       const hw = car.width * 0.5;
 
-      // Headlight beam
+      // Headlight cone
       if (isPlayer || isNightRain || isReversePhase) {
-        const beamGrad = ctx.createLinearGradient(hl, 0, hl + 95, 0);
+        const beamGrad = ctx.createLinearGradient(hl, 0, hl + 100, 0);
         beamGrad.addColorStop(
           0,
-          isPlayer ? 'rgba(224, 242, 254, 0.25)' : 'rgba(254, 226, 226, 0.22)'
+          isPlayer ? 'rgba(255, 255, 255, 0.28)' : 'rgba(22, 119, 255, 0.25)'
         );
-        beamGrad.addColorStop(1, 'rgba(224, 242, 254, 0)');
+        beamGrad.addColorStop(1, 'rgba(22, 119, 255, 0)');
         ctx.fillStyle = beamGrad;
         ctx.beginPath();
         ctx.moveTo(hl, -hw * 0.7);
-        ctx.lineTo(hl + 95, -hw * 2.2);
-        ctx.lineTo(hl + 95, hw * 2.2);
+        ctx.lineTo(hl + 100, -hw * 2.2);
+        ctx.lineTo(hl + 100, hw * 2.2);
         ctx.lineTo(hl, hw * 0.7);
         ctx.closePath();
         ctx.fill();
       }
 
       // Drop shadow
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
       ctx.beginPath();
       ctx.roundRect(-hl + 2, -hw + 3, car.length, car.width, 5);
       ctx.fill();
 
       // Wheels
-      ctx.fillStyle = '#090d16';
+      ctx.fillStyle = PALETTE.black;
       ctx.fillRect(hl * 0.35, -hw - 2, 10, 3);
       ctx.fillRect(hl * 0.35, hw - 1, 10, 3);
       ctx.fillRect(-hl * 0.7, -hw - 2, 10, 3);
@@ -401,46 +437,49 @@
       ctx.roundRect(-hl, -hw, car.length, car.width, 5);
       ctx.fill();
 
-      // Racing Stripe
+      // Center Racing Stripe
       ctx.fillStyle = car.accent;
       ctx.fillRect(-hl + 4, -2.5, car.length - 8, 5);
 
       // Windshield & Cabin
-      ctx.fillStyle = '#0f172a';
+      ctx.fillStyle = PALETTE.navy;
       ctx.beginPath();
       ctx.roundRect(-6, -hw + 3, 15, car.width - 6, 3);
       ctx.fill();
 
       // Rear Spoiler
-      ctx.fillStyle = '#1e293b';
+      ctx.fillStyle = PALETTE.black;
       ctx.fillRect(-hl - 1, -hw + 1, 5, car.width - 2);
 
-      // Brake Lights
+      // Brake / Tail Lights (glowing Electric Blue / White)
       if (car.isBraking) {
-        ctx.fillStyle = '#ff1e42';
-        ctx.shadowColor = '#ff1e42';
-        ctx.shadowBlur = 10;
+        ctx.fillStyle = PALETTE.electricBlue;
+        ctx.shadowColor = PALETTE.electricBlue;
+        ctx.shadowBlur = 12;
         ctx.fillRect(-hl - 1, -hw + 2, 3, 5);
         ctx.fillRect(-hl - 1, hw - 7, 3, 5);
         ctx.shadowBlur = 0;
       }
 
-      // Player indicator outline
+      // Crisp silhouette outline
+      ctx.strokeStyle = isPlayer ? PALETTE.electricBlue : 'rgba(255, 255, 255, 0.42)';
+      ctx.lineWidth = isPlayer ? 1.8 : 1.1;
       if (isPlayer) {
-        ctx.strokeStyle = isReversePhase ? '#fb7185' : '#67e8f9';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.roundRect(-hl - 1, -hw - 1, car.length + 2, car.width + 2, 6);
-        ctx.stroke();
+        ctx.shadowColor = PALETTE.electricBlue;
+        ctx.shadowBlur = 10;
       }
+      ctx.beginPath();
+      ctx.roundRect(-hl - 0.5, -hw - 0.5, car.length + 1, car.width + 1, 5.5);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
 
       ctx.restore();
     }
 
     _drawRain(ctx, time) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(186, 230, 253, 0.22)';
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
       for (let i = 0; i < this.rainDrops.length; i++) {
         const d = this.rainDrops[i];
@@ -454,7 +493,7 @@
     }
 
     _drawReverseVignette(ctx, time) {
-      const pulse = 0.12 + 0.08 * Math.sin(time * 5);
+      const pulse = 0.16 + 0.08 * Math.sin(time * 5);
       const grad = ctx.createRadialGradient(
         this.width * 0.5,
         this.height * 0.5,
@@ -463,27 +502,32 @@
         this.height * 0.5,
         this.width * 0.72
       );
-      grad.addColorStop(0, 'rgba(244, 63, 94, 0)');
-      grad.addColorStop(1, `rgba(244, 63, 94, ${pulse.toFixed(3)})`);
+      grad.addColorStop(0, 'rgba(22, 119, 255, 0)');
+      grad.addColorStop(1, `rgba(22, 119, 255, ${pulse.toFixed(3)})`);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, this.width, this.height);
     }
 
-    _drawMinimap(ctx, track, player, rivals, isReversePhase, nextCheckpointIdx, theme) {
+    _drawMinimap(ctx, track, player, rivals, isReversePhase, nextCheckpointIdx) {
       const boxW = 190;
       const boxH = 148;
-      const pad = 16;
+      const pad = 18;
       const x0 = this.width - boxW - pad;
       const y0 = this.height - boxH - pad;
 
       ctx.save();
-      ctx.fillStyle = 'rgba(10, 14, 24, 0.84)';
-      ctx.strokeStyle = isReversePhase ? 'rgba(244, 63, 94, 0.55)' : 'rgba(148, 163, 184, 0.25)';
+      ctx.fillStyle = 'rgba(7, 20, 38, 0.88)';
+      ctx.strokeStyle = isReversePhase ? PALETTE.electricBlue : 'rgba(255, 255, 255, 0.16)';
       ctx.lineWidth = 1.5;
+      if (isReversePhase) {
+        ctx.shadowColor = PALETTE.electricBlue;
+        ctx.shadowBlur = 16;
+      }
       ctx.beginPath();
       ctx.roundRect(x0, y0, boxW, boxH, 10);
       ctx.fill();
       ctx.stroke();
+      ctx.shadowBlur = 0;
 
       const innerPad = 14;
       const scale = Math.min(
@@ -500,8 +544,8 @@
       const mapY = (wy) => offsetY + wy * scale;
 
       // Track outline
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
-      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.lineWidth = 4.5;
       ctx.lineJoin = 'round';
       ctx.beginPath();
       for (let i = 0; i < track.samples.length; i += 4) {
@@ -516,34 +560,34 @@
 
       // Start/Finish marker
       const sf = track.samples[0];
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = PALETTE.white;
       ctx.fillRect(mapX(sf.x) - 3, mapY(sf.y) - 3, 6, 6);
 
       // Next checkpoint target
       if (nextCheckpointIdx >= 0 && track.checkpoints[nextCheckpointIdx]) {
         const cp = track.checkpoints[nextCheckpointIdx];
-        ctx.fillStyle = isReversePhase ? '#f43f5e' : '#f59e0b';
+        ctx.fillStyle = PALETTE.electricBlue;
         ctx.beginPath();
         ctx.arc(mapX(cp.x), mapY(cp.y), 4.5, 0, Math.PI * 2);
         ctx.fill();
       }
 
       // Rivals
-      ctx.fillStyle = isReversePhase ? '#fb7185' : '#f59e0b';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
       for (let i = 0; i < rivals.length; i++) {
         const r = rivals[i];
         ctx.beginPath();
-        ctx.arc(mapX(r.x), mapY(r.y), 3, 0, Math.PI * 2);
+        ctx.arc(mapX(r.x), mapY(r.y), 2.8, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Player dot
-      ctx.fillStyle = theme.accent;
+      // Player marker
+      ctx.fillStyle = PALETTE.electricBlue;
       ctx.beginPath();
       ctx.arc(mapX(player.x), mapY(player.y), 4.5, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = PALETTE.white;
+      ctx.lineWidth = 1.6;
       ctx.stroke();
 
       ctx.restore();

@@ -16,7 +16,7 @@
       this.popups.length = 0;
     }
 
-    addSkid(x1, y1, x2, y2, alpha = 0.42, width = 4, color = '12, 14, 20') {
+    addSkid(x1, y1, x2, y2, alpha = 0.42, width = 4, color = '0, 0, 0') {
       if (this.skids.length >= this.maxSkids) {
         this.skids.shift();
       }
@@ -36,12 +36,12 @@
         endSize: opts.endSize ?? 12,
         life: opts.life || 0.45,
         maxLife: opts.life || 0.45,
-        color: opts.color || '200, 210, 225',
+        color: opts.color || '255, 255, 255',
         alpha: opts.alpha ?? 0.55,
       });
     }
 
-    emitSparks(x, y, count = 12, color = '251, 191, 36') {
+    emitSparks(x, y, count = 12, color = '22, 119, 255') {
       for (let i = 0; i < count; i++) {
         const ang = Math.random() * Math.PI * 2;
         const spd = 90 + Math.random() * 240;
@@ -62,12 +62,12 @@
         size: isNitro ? 6.5 : 4,
         endSize: isNitro ? 1.5 : 11,
         life: isNitro ? 0.22 : 0.36,
-        color: isNitro ? '34, 211, 238' : '148, 163, 184',
-        alpha: isNitro ? 0.85 : 0.3,
+        color: isNitro ? '22, 119, 255' : '255, 255, 255',
+        alpha: isNitro ? 0.9 : 0.28,
       });
     }
 
-    addPopup(x, y, text, color = '#22d3ee') {
+    addPopup(x, y, text, color = '#1677FF') {
       this.popups.push({
         x,
         y,

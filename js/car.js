@@ -17,8 +17,8 @@
       this.width = 20;
       this.radius = 15;
 
-      this.color = opts.color || '#22d3ee';
-      this.accent = opts.accent || '#ffffff';
+      this.color = opts.color || '#FFFFFF';
+      this.accent = opts.accent || '#1677FF';
       this.number = opts.number || '01';
 
       // Performance tuning
@@ -235,8 +235,8 @@
               size: 4,
               endSize: 13,
               life: 0.35,
-              color: '203, 213, 225',
-              alpha: 0.32,
+              color: '255, 255, 255',
+              alpha: 0.28,
             });
           }
         }
@@ -313,7 +313,7 @@
             this.vy *= 0.78;
 
             if (this.isPlayer && Math.abs(vn) > 100) {
-              particles.emitSparks(bar.x + nx * bar.radius, bar.y + ny * bar.radius, 12, '244, 63, 94');
+              particles.emitSparks(bar.x + nx * bar.radius, bar.y + ny * bar.radius, 12, '255, 255, 255');
               if (sound) sound.playCollision(0.7);
               if (this.damageCooldown <= 0) {
                 const dmg = clamp(Math.abs(vn) * 0.055, 6, 20);
@@ -338,14 +338,14 @@
               if (this.boostTimer < 0.7) {
                 this.boostTimer = 0.95;
                 this.nitro = Math.min(100, this.nitro + 18);
-                particles.addPopup(this.x, this.y - 26, 'BOOST +NITRO!', '#22d3ee');
+                particles.addPopup(this.x, this.y - 26, 'BOOST +NITRO!', '#1677FF');
                 if (sound) sound.playBoostPad();
               }
             } else if (isReversePhase && bp.direction === 'forward') {
               // Counter-flow pad penalizes you if you stay on the old forward line!
               if (this.slowTimer < 0.4) {
                 this.slowTimer = 0.75;
-                particles.addPopup(this.x, this.y - 26, 'COUNTER-FLOW!', '#f43f5e');
+                particles.addPopup(this.x, this.y - 26, 'COUNTER-FLOW!', '#FFFFFF');
               }
             }
           }
@@ -356,7 +356,7 @@
           if (dist(this.x, this.y, oil.x, oil.y) < oil.radius + 8) {
             if (this.oilTimer < 0.35) {
               this.oilTimer = 0.85;
-              particles.addPopup(this.x, this.y - 26, 'OIL SLICK!', '#f59e0b');
+              particles.addPopup(this.x, this.y - 26, 'OIL SLICK!', '#FFFFFF');
             }
           }
         }

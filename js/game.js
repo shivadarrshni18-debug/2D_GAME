@@ -5,13 +5,11 @@
   const { Track, Car, ParticleSystem, Renderer, SoundEngine, LEVELS } = ns;
 
   const RIVAL_COLORS = [
-    { color: '#f97316', accent: '#fef08a' },
-    { color: '#ef4444', accent: '#fecaca' },
-    { color: '#eab308', accent: '#fef9c3' },
-    { color: '#ec4899', accent: '#fbcfe8' },
-    { color: '#8b5cf6', accent: '#ddd6fe' },
-    { color: '#14b8a6', accent: '#ccfbf1' },
-    { color: '#f43f5e', accent: '#ffe4e6' },
+    { color: '#0A1F3D', accent: '#1677FF' },
+    { color: '#071426', accent: '#FFFFFF' },
+    { color: '#0A1F3D', accent: '#FFFFFF' },
+    { color: '#1677FF', accent: '#071426' },
+    { color: '#071426', accent: '#1677FF' },
   ];
 
   class ReverseLapGame {
@@ -274,8 +272,8 @@
         y: pSpawn.y,
         angle: pSpawn.angle,
         trackIndex: playerStartIdx,
-        color: '#22d3ee',
-        accent: '#f8fafc',
+        color: '#FFFFFF',
+        accent: '#1677FF',
       });
       this.prevTrackIndex = playerStartIdx;
 
@@ -445,7 +443,7 @@
       if (step !== this.lastCountdownStep && step >= 1 && step <= 3) {
         this.lastCountdownStep = step;
         this.dom.countdownText.textContent = String(step);
-        this.dom.countdownText.style.color = step === 1 ? '#f59e0b' : '#22d3ee';
+        this.dom.countdownText.style.color = step === 1 ? '#1677FF' : '#FFFFFF';
         this.dom.countdownSub.textContent = `${this.level.code} • ${this.level.name}`;
         this.sound.playCountdown(false);
       }
@@ -453,7 +451,7 @@
       if (this.countdownTimer <= 0) {
         this.dom.countdownOverlay.classList.add('hidden');
         this.sound.playCountdown(true);
-        this.particles.addPopup(this.player.x, this.player.y - 34, 'GO!', '#10b981');
+        this.particles.addPopup(this.player.x, this.player.y - 34, 'GO!', '#1677FF');
         this.state = 'RACING';
       }
     }
@@ -547,7 +545,7 @@
 
             const impactSpeed = Math.abs(relNormal);
             if (impactSpeed > 130) {
-              this.particles.emitSparks((p.x + r.x) * 0.5, (p.y + r.y) * 0.5, 14, '251, 146, 60');
+              this.particles.emitSparks((p.x + r.x) * 0.5, (p.y + r.y) * 0.5, 14, '255, 255, 255');
               this.sound.playCollision(clamp(impactSpeed / 550, 0.25, 1));
               this.renderer.triggerShake(clamp(impactSpeed / 45, 4, 15), 0.22);
 
@@ -576,7 +574,7 @@
           this.score += pts;
           p.nitro = Math.min(100, p.nitro + 10);
           this.sound.playNearMiss();
-          this.particles.addPopup(p.x, p.y - 28, `+${pts} NEAR MISS!`, '#f59e0b');
+          this.particles.addPopup(p.x, p.y - 28, `+${pts} NEAR MISS!`, '#1677FF');
           this._pushFeed(`ONCOMING NEAR MISS! +${pts}`, 'bonus');
         }
       }
@@ -626,7 +624,7 @@
             this.player.x,
             this.player.y - 28,
             `${cp.label} +${timeAdd.toFixed(1)}s`,
-            this.isReversePhase ? '#fb7185' : '#22d3ee'
+            this.isReversePhase ? '#FFFFFF' : '#1677FF'
           );
 
           if (!this.isReversePhase) {
@@ -670,7 +668,7 @@
 
       this.sound.playReverseAlarm();
       this.renderer.triggerShake(12, 0.35);
-      this.particles.addPopup(this.player.x, this.player.y - 38, 'REVERSE LAP! 180°!', '#f43f5e');
+      this.particles.addPopup(this.player.x, this.player.y - 38, 'REVERSE LAP! 180°!', '#FFFFFF');
 
       this.dom.hudPhaseBadge.textContent = 'LAP 2/2 • REVERSE LAP (G0568)';
       this.dom.hudPhaseBadge.className = 'phase-badge phase-reverse';
