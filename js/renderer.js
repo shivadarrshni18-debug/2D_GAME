@@ -81,6 +81,7 @@
         particles,
         isReversePhase,
         nextCheckpointIdx,
+        activeDualTargetIdx = -1,
         time,
         showMinimap = true,
       } = state;
@@ -108,7 +109,7 @@
 
       this._drawGrid(ctx, viewLeft, viewTop, level.theme.gridColor);
       this._drawTrack(ctx, track, level.theme, isReversePhase, nextCheckpointIdx, time);
-      this._drawFeatures(ctx, track, isReversePhase, time);
+      this._drawFeatures(ctx, track, isReversePhase, activeDualTargetIdx, time);
 
       particles.renderSkids(ctx);
 
@@ -133,7 +134,15 @@
 
       // Live Minimap (bottom-right)
       if (showMinimap) {
-        this._drawMinimap(ctx, track, player, rivals, isReversePhase, nextCheckpointIdx);
+        this._drawMinimap(
+          ctx,
+          track,
+          player,
+          rivals,
+          isReversePhase,
+          nextCheckpointIdx,
+          activeDualTargetIdx
+        );
       }
 
       ctx.restore();
@@ -531,7 +540,7 @@
       }
     }
 
-    _drawFeatures(ctx, track, isReversePhase, time) {
+    _drawFeatures(ctx, track, isReversePhase, activeDualTargetIdx, time) {
       // Oil slicks (deep obsidian sheen)
       for (let i = 0; i < track.oilSlicks.length; i++) {
         const oil = track.oilSlicks[i];
@@ -600,7 +609,45 @@
         ctx.restore();
       }
 
-      // Barriers
+      // Dual Simultaneous Target Beacon (paired with current Checkpoint Gate)
+      if (
+        activeDualTargetIdx >= 0 &&
+        track.dualTargets &&
+        track.dualTargets[activeDualTargetIdx]
+      ) {
+        const dtgt = track.dualTargets[activeDualTargetIdx];
+        const pulseR = dtgt.radius + Math.sin(time * 8) * 3.5;
+        ctx.save();
+        ctx.translate(dtgt.x, dtgt.y);
+
+        ctx.fillStyle = 'rgba(22, 119, 255, 0.22)';
+        ctx.shadowColor = PALETTE.electricBlue;
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.arc(0, 0, pulseR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = PALETTE.white;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, pulseR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = PALETTE.electricBlue;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, dtgt.radius * 0.52, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = PALETTE.white;
+        ctx.font = '800 10px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(dtgt.label, 0, -pulseR - 6);
+        ctx.restore();
+      }
+
+      // Static Barriers
       for (let i = 0; i < track.barriers.length; i++) {
         const bar = track.barriers[i];
         if (bar.reverseOnly && !isReversePhase) continue;
@@ -626,6 +673,43 @@
         ctx.arc(0, 0, bar.radius - 2, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
+      }
+
+      // Dynamic Patrol Hazards (moving lateral drone barriers)
+      if (track.dynamicHazards) {
+        for (let i = 0; i < track.dynamicHazards.length; i++) {
+          const dh = track.dynamicHazards[i];
+          if (dh.reverseOnly && !isReversePhase) continue;
+
+          // Subtle patrol rail line across track width
+          const s = dh.baseSample;
+          const railSpan = dh.amplitude * (track.halfWidth - 26);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(22, 119, 255, 0.25)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 6]);
+          ctx.beginPath();
+          ctx.moveTo(s.x - s.nx * railSpan, s.y - s.ny * railSpan);
+          ctx.lineTo(s.x + s.nx * railSpan, s.y + s.ny * railSpan);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.save();
+          ctx.translate(dh.x, dh.y);
+          ctx.rotate(time * 4);
+          ctx.fillStyle = PALETTE.electricBlue;
+          ctx.shadowColor = PALETTE.electricBlue;
+          ctx.shadowBlur = 16;
+          ctx.beginPath();
+          ctx.arc(0, 0, dh.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          ctx.strokeStyle = PALETTE.white;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(-dh.radius * 0.55, -dh.radius * 0.55, dh.radius * 1.1, dh.radius * 1.1);
+          ctx.restore();
+        }
       }
     }
 
@@ -745,7 +829,15 @@
       ctx.fillRect(0, 0, this.width, this.height);
     }
 
-    _drawMinimap(ctx, track, player, rivals, isReversePhase, nextCheckpointIdx) {
+    _drawMinimap(
+      ctx,
+      track,
+      player,
+      rivals,
+      isReversePhase,
+      nextCheckpointIdx,
+      activeDualTargetIdx = -1
+    ) {
       const boxW = 190;
       const boxH = 148;
       const pad = 18;
@@ -809,6 +901,20 @@
         ctx.fill();
       }
 
+      // Dual simultaneous target beacon
+      if (
+        activeDualTargetIdx >= 0 &&
+        track.dualTargets &&
+        track.dualTargets[activeDualTargetIdx]
+      ) {
+        const dtgt = track.dualTargets[activeDualTargetIdx];
+        ctx.strokeStyle = PALETTE.white;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(mapX(dtgt.x), mapY(dtgt.y), 4.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       // Rivals
       ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
       for (let i = 0; i < rivals.length; i++) {
@@ -826,6 +932,84 @@
       ctx.strokeStyle = PALETTE.white;
       ctx.lineWidth = 1.6;
       ctx.stroke();
+
+      ctx.restore();
+    }
+
+    /**
+     * Renders a crisp miniature circuit preview inside a Level Selection card.
+     */
+    static drawTrackPreview(canvas, level, isUnlocked) {
+      if (!canvas || !ns.Track) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width || 280;
+      const h = canvas.height || 110;
+      const tr = new ns.Track(level);
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = PALETTE.navy;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle preview grid
+      ctx.strokeStyle = 'rgba(22, 119, 255, 0.09)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = 20; x < w; x += 28) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+      }
+      for (let y = 18; y < h; y += 28) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+      }
+      ctx.stroke();
+
+      const pad = 16;
+      const scale = Math.min(
+        (w - pad * 2) / tr.bounds.width,
+        (h - pad * 2) / tr.bounds.height
+      );
+      const offX = (w - tr.bounds.width * scale) * 0.5 - tr.bounds.minX * scale;
+      const offY = (h - tr.bounds.height * scale) * 0.5 - tr.bounds.minY * scale;
+
+      const px = (wx) => offX + wx * scale;
+      const py = (wy) => offY + wy * scale;
+
+      ctx.save();
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      // Outer Electric Blue glow
+      ctx.beginPath();
+      for (let i = 0; i < tr.samples.length; i += 4) {
+        const s = tr.samples[i];
+        if (i === 0) ctx.moveTo(px(s.x), py(s.y));
+        else ctx.lineTo(px(s.x), py(s.y));
+      }
+      ctx.closePath();
+
+      ctx.strokeStyle = isUnlocked ? 'rgba(22, 119, 255, 0.35)' : 'rgba(255, 255, 255, 0.1)';
+      ctx.lineWidth = 9;
+      ctx.stroke();
+
+      ctx.strokeStyle = isUnlocked ? PALETTE.electricBlue : 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+
+      // Start/Finish square
+      const sf = tr.samples[0];
+      ctx.fillStyle = PALETTE.white;
+      ctx.fillRect(px(sf.x) - 3.5, py(sf.y) - 3.5, 7, 7);
+
+      // Obstacles / Dynamic Hazards preview dots
+      ctx.fillStyle = isUnlocked ? PALETTE.white : 'rgba(255, 255, 255, 0.35)';
+      const markers = [...tr.barriers, ...(tr.dynamicHazards || [])];
+      for (let i = 0; i < markers.length; i++) {
+        const m = markers[i];
+        ctx.beginPath();
+        ctx.arc(px(m.x), py(m.y), 2.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       ctx.restore();
     }

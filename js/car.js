@@ -292,9 +292,14 @@
         }
       }
 
-      // Dynamic Barriers / Chicanes
-      for (let i = 0; i < track.barriers.length; i++) {
-        const bar = track.barriers[i];
+      // Static Barriers & Dynamic Patrol Hazards
+      const obstacles =
+        track.dynamicHazards && track.dynamicHazards.length > 0
+          ? track.barriers.concat(track.dynamicHazards)
+          : track.barriers;
+
+      for (let i = 0; i < obstacles.length; i++) {
+        const bar = obstacles[i];
         if (bar.reverseOnly && !isReversePhase) continue;
 
         const d = dist(this.x, this.y, bar.x, bar.y);

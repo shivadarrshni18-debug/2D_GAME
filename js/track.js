@@ -185,6 +185,52 @@
           reverseOnly: Boolean(bar.reverseOnly),
         };
       });
+
+      this.dynamicHazards = (cfg.dynamicHazards || []).map((dh) => {
+        const idx =
+          ((Math.round(dh.t * this.sampleCount) % this.sampleCount) + this.sampleCount) %
+          this.sampleCount;
+        const s = this.samples[idx];
+        return {
+          sampleIndex: idx,
+          baseSample: s,
+          x: s.x,
+          y: s.y,
+          radius: dh.radius || 16,
+          speed: dh.speed || 2.2,
+          phase: dh.phase || 0,
+          amplitude: dh.amplitude || 0.65,
+          reverseOnly: Boolean(dh.reverseOnly),
+        };
+      });
+
+      // Dual simultaneous target beacons paired with each checkpoint sector
+      this.dualTargets = [];
+      if (cfg.dualTargets) {
+        this.dualTargets = this.checkpoints.map((cp, idx) => {
+          const offsetIdx = (cp.sampleIndex + (idx % 2 === 0 ? 10 : -10) + this.sampleCount) % this.sampleCount;
+          const s = this.samples[offsetIdx];
+          const lat = (idx % 2 === 0 ? 0.5 : -0.5) * (this.halfWidth - 32);
+          return {
+            id: idx,
+            label: `T${idx + 1}`,
+            sampleIndex: offsetIdx,
+            x: s.x + s.nx * lat,
+            y: s.y + s.ny * lat,
+            radius: 22,
+          };
+        });
+      }
+    }
+
+    updateDynamicHazards(time) {
+      const span = this.halfWidth - 26;
+      for (let i = 0; i < this.dynamicHazards.length; i++) {
+        const dh = this.dynamicHazards[i];
+        const lat = Math.sin(time * dh.speed + dh.phase) * dh.amplitude * span;
+        dh.x = dh.baseSample.x + dh.baseSample.nx * lat;
+        dh.y = dh.baseSample.y + dh.baseSample.ny * lat;
+      }
     }
 
     getSample(index) {

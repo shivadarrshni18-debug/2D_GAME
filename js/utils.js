@@ -86,6 +86,8 @@
     return Math.max(0, Math.round(score)).toLocaleString('en-US');
   }
 
+  const UNLOCK_KEY = 'reverse_lap_g0568_unlocked_v1';
+
   function loadRecords() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -114,6 +116,42 @@
     }
   }
 
+  function loadUnlockedLevels(defaultId = 'speed-control') {
+    try {
+      const raw = localStorage.getItem(UNLOCK_KEY);
+      const list = raw ? JSON.parse(raw) : [defaultId];
+      if (!Array.isArray(list) || !list.includes(defaultId)) {
+        return [defaultId, ...(Array.isArray(list) ? list : [])];
+      }
+      return list;
+    } catch (_) {
+      return [defaultId];
+    }
+  }
+
+  function unlockLevel(levelId, defaultId = 'speed-control') {
+    try {
+      const list = loadUnlockedLevels(defaultId);
+      if (!list.includes(levelId)) {
+        list.push(levelId);
+        localStorage.setItem(UNLOCK_KEY, JSON.stringify(list));
+        return true;
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function clearProgressAndRecords() {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(UNLOCK_KEY);
+    } catch (_) {
+      // Ignore storage restrictions
+    }
+  }
+
   ns.Utils = {
     clamp,
     lerp,
@@ -129,5 +167,8 @@
     formatScore,
     loadRecords,
     saveRecord,
+    loadUnlockedLevels,
+    unlockLevel,
+    clearProgressAndRecords,
   };
 })(window.ReverseLap = window.ReverseLap || {});

@@ -1,7 +1,18 @@
 (function (ns) {
   'use strict';
 
-  const { clamp, dot, dist, formatTime, formatScore, loadRecords, saveRecord } = ns.Utils;
+  const {
+    clamp,
+    dot,
+    dist,
+    formatTime,
+    formatScore,
+    loadRecords,
+    saveRecord,
+    loadUnlockedLevels,
+    unlockLevel,
+    clearProgressAndRecords,
+  } = ns.Utils;
   const { Track, Car, ParticleSystem, Renderer, SoundEngine, LEVELS } = ns;
 
   const RIVAL_COLORS = [
@@ -170,11 +181,8 @@
         this._syncSettingsUI();
       });
       this.dom.btnResetRecords.addEventListener('click', () => {
-        try {
-          localStorage.removeItem('reverse_lap_g0568_records_v1');
-        } catch (_) {
-          // Ignore storage restrictions
-        }
+        clearProgressAndRecords();
+        this.currentLevelIdx = 0;
         this._refreshMenuTelemetry();
         this._renderLevelCards();
         this.dom.btnResetRecords.textContent = 'CLEARED';
@@ -194,7 +202,9 @@
 
       this.dom.btnNextLevel.addEventListener('click', () => {
         const nextIdx = (this.currentLevelIdx + 1) % LEVELS.length;
-        this.startLevel(nextIdx);
+        if (this._isLevelUnlocked(LEVELS[nextIdx])) {
+          this.startLevel(nextIdx);
+        }
       });
       this.dom.btnResultRestart.addEventListener('click', () => this.restartLevel());
       this.dom.btnResultMenu.addEventListener('click', () => this.showMenu());
@@ -306,6 +316,12 @@
       this.dom.btnSettingMinimap.classList.toggle('active', this.settings.showMinimap);
     }
 
+    _isLevelUnlocked(lvl) {
+      if (lvl.unlockedByDefault) return true;
+      const unlocked = loadUnlockedLevels(LEVELS[0].id);
+      return unlocked.includes(lvl.id);
+    }
+
     _refreshMenuTelemetry() {
       const records = loadRecords();
       let topScore = 0;
@@ -317,7 +333,7 @@
       }
       const activeLvl = LEVELS[this.currentLevelIdx];
       this.dom.menuBestScore.textContent = formatScore(topScore);
-      this.dom.menuActiveCircuit.textContent = `${activeLvl.code} • ${activeLvl.name}`;
+      this.dom.menuActiveCircuit.textContent = `${activeLvl.levelNumber} • ${activeLvl.name}`;
     }
 
     _renderLevelCards() {
@@ -326,32 +342,68 @@
 
       LEVELS.forEach((lvl, idx) => {
         const rec = records[lvl.id];
-        const isSelected = idx === this.currentLevelIdx;
+        const unlocked = this._isLevelUnlocked(lvl);
+        const isSelected = idx === this.currentLevelIdx && unlocked;
+
         const card = document.createElement('div');
-        card.className = `level-card ${isSelected ? 'selected-level' : ''}`;
+        card.className = `level-card ${isSelected ? 'selected-level' : ''} ${
+          unlocked ? 'level-unlocked' : 'level-locked'
+        }`;
+
         card.innerHTML = `
           <div>
             <div class="level-top">
-              <span class="level-code">${lvl.code}</span>
-              <span class="level-stars">${lvl.stars}</span>
+              <span class="level-code">${lvl.levelNumber} &bull; ${lvl.code}</span>
+              <span class="level-status ${unlocked ? 'status-unlocked' : 'status-locked'}">
+                ${unlocked ? 'UNLOCKED' : 'LOCKED'}
+              </span>
             </div>
-            <h3 class="level-name">${lvl.name}</h3>
+
+            <div class="level-title-row">
+              <h3 class="level-name">${lvl.name}</h3>
+              <span class="level-diff-pill">${lvl.difficulty}</span>
+            </div>
+
+            <div class="level-preview-wrap">
+              <canvas class="level-preview-canvas" width="280" height="106"></canvas>
+              ${
+                unlocked
+                  ? ''
+                  : `<div class="preview-lock-overlay"><span>&#128274; LOCKED</span><small>${lvl.unlockRequirementText}</small></div>`
+              }
+            </div>
+
             <p class="level-desc">${lvl.description}</p>
+
+            <div class="level-tags">
+              <div class="level-tag-row"><span>MECHANIC</span><strong>${lvl.mechanic}</strong></div>
+              <div class="level-tag-row"><span>CHALLENGE</span><strong>${lvl.challenge}</strong></div>
+            </div>
+
             <div class="level-specs">
-              <div class="spec-row"><span>TIME LIMIT</span><span>${lvl.timeLimit}s</span></div>
-              <div class="spec-row"><span>RIVALS</span><span>${lvl.aiCount} CARS</span></div>
               <div class="spec-row"><span>BEST SCORE</span><span>${rec ? formatScore(rec.bestScore) : '---'}</span></div>
               <div class="spec-row"><span>BEST TIME</span><span>${rec && rec.bestTime != null ? formatTime(rec.bestTime) : '--:--.--'}</span></div>
             </div>
           </div>
-          <button class="btn btn-primary" data-level-idx="${idx}">LAUNCH CIRCUIT</button>
+
+          <button class="btn ${unlocked ? 'btn-primary' : 'btn-locked'}" data-level-idx="${idx}" ${
+            unlocked ? '' : 'disabled'
+          }>
+            ${unlocked ? `PLAY ${lvl.levelNumber}` : 'LOCKED'}
+          </button>
         `;
 
-        card.querySelector('button').addEventListener('click', () => {
-          this.sound.init();
-          this._closeMenuModals();
-          this.startLevel(idx);
-        });
+        const previewCanvas = card.querySelector('.level-preview-canvas');
+        Renderer.drawTrackPreview(previewCanvas, lvl, unlocked);
+
+        const btn = card.querySelector('button');
+        if (unlocked) {
+          btn.addEventListener('click', () => {
+            this.sound.init();
+            this._closeMenuModals();
+            this.startLevel(idx);
+          });
+        }
 
         this.dom.levelCards.appendChild(card);
       });
@@ -389,8 +441,11 @@
     }
 
     startLevel(levelIdx) {
+      const targetLvl = LEVELS[levelIdx];
+      if (!targetLvl || !this._isLevelUnlocked(targetLvl)) return;
+
       this.currentLevelIdx = levelIdx;
-      this.level = LEVELS[levelIdx];
+      this.level = targetLvl;
       this.track = new Track(this.level);
       this.particles.clear();
       this.sound.init();
@@ -441,6 +496,7 @@
       this.timeRemaining = this.level.timeLimit;
       this.elapsedTime = 0;
       this.lap1Time = null;
+      this.currentLap = 1;
       this.countdownTimer = 2.6;
       this.lastCountdownStep = 4;
 
@@ -449,10 +505,12 @@
       this.alertTimer = 0;
       this.nextCpOrder = 0;
       this.clearedCheckpoints.clear();
+      this.clearedDualTargets = new Set();
 
       this.score = 0;
       this.driftScoreBank = 0;
       this.nearMissCount = 0;
+      this.dualTargetCount = 0;
       this.multiplier = 1.0;
       this.comboDecayTimer = 0;
       this.loseReason = '';
@@ -489,9 +547,12 @@
     }
 
     _setupHUD() {
-      this.dom.hudTrackCode.textContent = this.level.code;
+      this.dom.hudTrackCode.textContent = this.level.levelNumber;
       this.dom.hudTrackName.textContent = this.level.name;
-      this.dom.hudPhaseBadge.textContent = 'LAP 1/2 • FORWARD ATTACK';
+      this.dom.hudPhaseBadge.textContent =
+        this.level.mode === 'forward'
+          ? 'LAP 1/2 • FORWARD PACE'
+          : 'LAP 1/2 • FORWARD ATTACK';
       this.dom.hudPhaseBadge.className = 'phase-badge phase-forward';
       this.dom.hudAlert.classList.add('hidden');
       this.dom.hudSplit.textContent = 'LAP 1: --.--s';
@@ -530,6 +591,15 @@
       return this.nextCpOrder >= 0 ? this.nextCpOrder : -1;
     }
 
+    _getActiveDualTargetIndex() {
+      if (!this.level.dualTargets || !this.isReversePhase) return -1;
+      const targetIdx = this._getTargetCheckpointIndex();
+      if (targetIdx >= 0 && !this.clearedDualTargets.has(targetIdx)) {
+        return targetIdx;
+      }
+      return -1;
+    }
+
     _pushFeed(text, kind = 'normal') {
       const item = document.createElement('div');
       item.className = `feed-item ${kind === 'warn' ? 'feed-warn' : kind === 'bonus' ? 'feed-bonus' : ''}`;
@@ -563,6 +633,7 @@
           particles: this.particles,
           isReversePhase: this.isReversePhase,
           nextCheckpointIdx: this._getTargetCheckpointIndex(),
+          activeDualTargetIdx: this._getActiveDualTargetIndex(),
           time: this.totalTime,
           showMinimap: this.settings.showMinimap,
         });
@@ -579,7 +650,7 @@
         this.lastCountdownStep = step;
         this.dom.countdownText.textContent = String(step);
         this.dom.countdownText.style.color = step === 1 ? '#1677FF' : '#FFFFFF';
-        this.dom.countdownSub.textContent = `${this.level.code} • ${this.level.name}`;
+        this.dom.countdownSub.textContent = `${this.level.levelNumber} • ${this.level.name}`;
         this.sound.playCountdown(false);
       }
 
@@ -597,6 +668,8 @@
 
       if (this.reverseGraceTimer > 0) this.reverseGraceTimer -= dt;
       if (this.alertTimer > 0) this.alertTimer -= dt;
+
+      this.track.updateDynamicHazards(this.totalTime);
 
       // Update player & AI rivals
       this.prevTrackIndex = this.player.trackIndex;
@@ -742,6 +815,29 @@
       const targetIdx = this._getTargetCheckpointIndex();
       const totalCps = this.track.checkpoints.length;
 
+      // Dual simultaneous target beacon check (active alongside current checkpoint gate)
+      const activeDualIdx = this._getActiveDualTargetIndex();
+      if (activeDualIdx >= 0 && this.track.dualTargets[activeDualIdx]) {
+        const dtgt = this.track.dualTargets[activeDualIdx];
+        if (dist(this.player.x, this.player.y, dtgt.x, dtgt.y) <= dtgt.radius + this.player.radius + 8) {
+          this.clearedDualTargets.add(activeDualIdx);
+          this.dualTargetCount++;
+          const syncPts = Math.round(400 * this.multiplier);
+          this.score += syncPts;
+          this.timeRemaining += 0.8;
+          this.player.nitro = Math.min(100, this.player.nitro + 20);
+          this.comboDecayTimer = 4.0;
+          this.sound.playCheckpoint(true);
+          this.particles.addPopup(
+            this.player.x,
+            this.player.y - 34,
+            `DUAL TARGET +${syncPts}`,
+            '#1677FF'
+          );
+          this._pushFeed(`DUAL TARGET ${dtgt.label} SYNCED! +${syncPts}`, 'bonus');
+        }
+      }
+
       if (targetIdx >= 0) {
         const cp = this.track.checkpoints[targetIdx];
         const delta = Math.abs(this.track.indexDelta(this.player.trackIndex, cp.sampleIndex));
@@ -767,7 +863,7 @@
           if (!this.isReversePhase) {
             this.nextCpOrder++;
             if (this.nextCpOrder >= totalCps) {
-              this._pushFeed('ALL FORWARD CPs CLEARED — HIT FINISH LINE!', 'bonus');
+              this._pushFeed('ALL SECTOR CPs CLEARED — HIT FINISH LINE!', 'bonus');
             }
           } else {
             this.nextCpOrder--;
@@ -781,22 +877,53 @@
         // All checkpoints for current lap cleared -> watch Start/Finish line (index 0)
         const distToFinish = Math.abs(this.track.indexDelta(this.player.trackIndex, 0));
         if (distToFinish <= 9) {
-          if (!this.isReversePhase) {
-            this._triggerReverseLap();
+          if (this.level.mode === 'forward') {
+            if (this.currentLap === 1) {
+              this._advanceForwardLap();
+            } else {
+              this._finishRace(true, 'SPEED CONTROL MASTERED — BOTH LAPS CLEARED!');
+            }
           } else {
-            this._finishRace(true, 'BOTH FORWARD & REVERSE LAPS CONQUERED!');
+            if (!this.isReversePhase) {
+              this._triggerReverseLap();
+            } else {
+              this._finishRace(true, 'BOTH FORWARD & REVERSE LAPS CONQUERED!');
+            }
           }
         }
       }
     }
 
+    _advanceForwardLap() {
+      this.currentLap = 2;
+      this.lap1Time = this.elapsedTime;
+      this.clearedCheckpoints.clear();
+      this.nextCpOrder = 0;
+      this.multiplier = Math.min(5.0, +(this.multiplier + 0.3).toFixed(2));
+      this.comboDecayTimer = 4.5;
+      this.score += 650;
+      this.player.nitro = Math.min(100, this.player.nitro + 30);
+
+      this.sound.playCheckpoint(false);
+      this.particles.addPopup(this.player.x, this.player.y - 36, 'FINAL LAP! +650', '#1677FF');
+
+      this.dom.hudPhaseBadge.textContent = 'LAP 2/2 • FINAL FORWARD LAP';
+      this.dom.hudPhaseBadge.className = 'phase-badge phase-forward';
+      this.dom.hudSplit.textContent = `LAP 1: ${this.lap1Time.toFixed(2)}s`;
+
+      this._pushFeed('LAP 2 STARTED — PUSH FOR THE FINISH LINE!', 'bonus');
+      this._refreshCheckpointHUD();
+    }
+
     _triggerReverseLap() {
+      this.currentLap = 2;
       this.isReversePhase = true;
       this.lap1Time = this.elapsedTime;
       this.reverseGraceTimer = 2.4;
       this.alertTimer = 3.2;
 
       this.clearedCheckpoints.clear();
+      this.clearedDualTargets.clear();
       this.nextCpOrder = this.track.checkpoints.length - 1;
       this.multiplier = Math.min(5.0, +(this.multiplier + 0.5).toFixed(2));
       this.comboDecayTimer = 5.0;
@@ -909,6 +1036,7 @@
       let timeBonus = 0;
       let hullBonus = 0;
       let isNewRecord = false;
+      let unlockedNext = null;
 
       if (won) {
         this.sound.playWin();
@@ -920,17 +1048,34 @@
         if (!prev || this.score > prev.bestScore) isNewRecord = true;
         saveRecord(this.level.id, this.score, this.elapsedTime);
 
-        this.dom.resultBadge.textContent = isNewRecord
-          ? 'NEW CIRCUIT RECORD • VICTORY'
-          : 'CIRCUIT CLEARED • VICTORY';
+        // Unlock any next level gated on completing this level
+        for (const candidate of LEVELS) {
+          if (candidate.unlockAfter === this.level.id) {
+            const newlyUnlocked = unlockLevel(candidate.id, LEVELS[0].id);
+            if (newlyUnlocked) unlockedNext = candidate;
+          }
+        }
+
+        this.dom.resultBadge.textContent = unlockedNext
+          ? `UNLOCKED: ${unlockedNext.levelNumber} • ${unlockedNext.name}`
+          : isNewRecord
+          ? 'NEW LEVEL RECORD • VICTORY'
+          : `${this.level.levelNumber} CLEARED • VICTORY`;
         this.dom.resultBadge.className = 'modal-kicker kicker-win';
-        this.dom.resultTitle.textContent = 'REVERSE LAP CONQUERED!';
-        this.dom.btnNextLevel.classList.remove('hidden');
+        this.dom.resultTitle.textContent = `${this.level.name} COMPLETE!`;
+
+        const nextIdx = this.currentLevelIdx + 1;
+        if (nextIdx < LEVELS.length && this._isLevelUnlocked(LEVELS[nextIdx])) {
+          this.dom.btnNextLevel.textContent = `PLAY ${LEVELS[nextIdx].levelNumber}: ${LEVELS[nextIdx].name}`;
+          this.dom.btnNextLevel.classList.remove('hidden');
+        } else {
+          this.dom.btnNextLevel.classList.add('hidden');
+        }
       } else {
         this.sound.playLose();
         this.dom.resultBadge.textContent = 'RUN TERMINATED • FAILED';
         this.dom.resultBadge.className = 'modal-kicker kicker-lose';
-        this.dom.resultTitle.textContent = 'REVERSE LAP FAILED';
+        this.dom.resultTitle.textContent = `${this.level.name} FAILED`;
         this.dom.btnNextLevel.classList.add('hidden');
       }
 
@@ -938,7 +1083,7 @@
 
       const progressText = this.isReversePhase
         ? `REVERSE LAP (${this.clearedCheckpoints.size}/${this.track.checkpoints.length} CPs)`
-        : `FORWARD LAP (${this.clearedCheckpoints.size}/${this.track.checkpoints.length} CPs)`;
+        : `LAP ${this.currentLap}/2 (${this.clearedCheckpoints.size}/${this.track.checkpoints.length} CPs)`;
 
       this.dom.resultStats.innerHTML = `
         <div class="stat-tile stat-highlight">
@@ -958,8 +1103,8 @@
           <div class="stat-val">${this.lap1Time != null ? formatTime(this.lap1Time) : '--:--.--'}</div>
         </div>
         <div class="stat-tile">
-          <div class="stat-label">NEAR MISSES</div>
-          <div class="stat-val">${this.nearMissCount}</div>
+          <div class="stat-label">${this.level.dualTargets ? 'DUAL TARGETS / NEAR MISS' : 'NEAR MISSES'}</div>
+          <div class="stat-val">${this.level.dualTargets ? `${this.dualTargetCount} / ${this.nearMissCount}` : this.nearMissCount}</div>
         </div>
         <div class="stat-tile">
           <div class="stat-label">${won ? 'TIME + HULL BONUS' : 'REMAINING HULL'}</div>
